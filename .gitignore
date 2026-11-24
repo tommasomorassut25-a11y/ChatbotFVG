@@ -1,5 +1,10 @@
 # --- Materiale di progetto (non versionato) ---
 documentation/
+docs/
+
+# --- Note di lavoro locali ---
+CLAUDE.md
+handoff.md
 
 # --- Segreti / configurazione locale ---
 .env
