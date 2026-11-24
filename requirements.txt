@@ -1,0 +1,21 @@
+# Dipendenze dell'ambiente di sviluppo locale (venv) per la parte "Agente e strumenti".
+# Versioni fissate; verificate con installazione su Python 3.11 (container python:3.11-slim)
+# e risoluzione su Python 3.14. Installazione: .\venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# Grafo dell'agente: stato, nodi, archi, condizione di arresto e limite di iterazioni
+langgraph==1.2.17
+
+# Collegamento al modello locale di LM Studio tramite API compatibile OpenAI (ChatOpenAI, bind_tools)
+langchain-openai==1.7.2
+
+# Client MCP lato agente: scopre gli strumenti del server MCP e li trasforma in tool LangChain
+langchain-mcp-adapters==0.3.2
+
+# Server MCP (FastMCP, trasporto streamable HTTP): espone meteo, distanza, cerca_luoghi
+fastmcp==3.4.11
+
+# Richieste HTTP sincrone verso Open-Meteo (geocoding e previsioni); MockTransport nei test
+httpx==0.28.1
+
+# Test automatici
+pytest==9.1.1
