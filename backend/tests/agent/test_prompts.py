@@ -16,7 +16,8 @@ def test_tutte_le_frasi_esistono():
     # Una frase per ogni regola della spec §7 più quella di §6.6
     attese = {"FRASE_RUOLO", "FRASE_FONTI", "FRASE_NESSUNA_EVIDENZA", "FRASE_ORARI_PREZZI", "FRASE_NON_COPERTA",
               "FRASE_METEO_NON_DISPONIBILE", "FRASE_DISTANZE", "FRASE_FUORI_REGIONE", "FRASE_CHIARIMENTO",
-              "FRASE_RIFORMULA", "FRASE_RIASSUNTO", "FRASE_DATA", "FRASE_NON_UFFICIALE", "FRASE_SENZA_STRUMENTI"}
+              "FRASE_RIFORMULA", "FRASE_RIASSUNTO", "FRASE_DATA", "FRASE_NON_UFFICIALE", "FRASE_SENZA_STRUMENTI",
+              "FRASE_FUORI_AMBITO"}
     assert set(FRASI) == attese
     assert all(isinstance(v, str) and v.strip() for v in FRASI.values())
 
@@ -55,7 +56,15 @@ def test_contenuto_regole_chiave():
 def test_ambito():
     # Ambito letto da ambito.toml: argomenti fissi, esempi e testo del rifiuto
     a = carica_ambito()
-    assert a["argomenti"] == ["meteo", "viaggio_fvg", "saluti", "conversazione_in_corso", "altro"]
+    assert a["argomenti"] == ["meteo", "luoghi", "itinerario", "distanze", "fuori"]
+    assert set(a["significati"]) == set(a["argomenti"])
+    assert not any("_" in x for x in a["argomenti"])
     assert a["descrizione"].strip()
     assert a["esempi_in_ambito"] and a["esempi_fuori_ambito"]
     assert a["rifiuto"].startswith("Posso aiutarti con il meteo e i viaggi in Friuli Venezia Giulia")
+
+
+def test_frase_fuori_ambito():
+    # Seconda difesa oltre al router: il modello non risponde nel merito fuori ambito
+    assert "Friuli Venezia Giulia" in prompts.FRASE_FUORI_AMBITO
+    assert "non rispondere nel merito" in prompts.FRASE_FUORI_AMBITO

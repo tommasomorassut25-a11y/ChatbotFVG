@@ -60,6 +60,11 @@ FRASE_DATA = (
 FRASE_NON_UFFICIALE = (
     "Le tue risposte non sostituiscono le informazioni ufficiali aggiornate (enti turistici, gestori, orari ufficiali)."
 )
+# Ambito (seconda difesa oltre al router, decisione utente 2026-11-25)
+FRASE_FUORI_AMBITO = (
+    "Se la domanda non riguarda viaggi, luoghi, meteo o distanze in Friuli Venezia Giulia, non rispondere nel "
+    "merito: spiega che puoi aiutare solo con il meteo e i viaggi in Friuli Venezia Giulia."
+)
 # §6.6: server MCP non disponibile
 FRASE_SENZA_STRUMENTI = (
     "Gli strumenti (ricerca, meteo, distanze) non sono disponibili in questo momento: dillo all'utente "
@@ -82,7 +87,7 @@ def costruisci_system_prompt(oggi: date, riassunto: str, strumenti_disponibili: 
     frasi = [
         FRASE_RUOLO, FRASE_FONTI, FRASE_NESSUNA_EVIDENZA, FRASE_ORARI_PREZZI, FRASE_NON_COPERTA,
         FRASE_METEO_NON_DISPONIBILE, FRASE_DISTANZE, FRASE_FUORI_REGIONE, FRASE_CHIARIMENTO,
-        FRASE_RIFORMULA, FRASE_RIASSUNTO, FRASE_DATA, FRASE_NON_UFFICIALE,
+        FRASE_RIFORMULA, FRASE_RIASSUNTO, FRASE_DATA, FRASE_NON_UFFICIALE, FRASE_FUORI_AMBITO,
     ]
     if not strumenti_disponibili:
         frasi.append(FRASE_SENZA_STRUMENTI)

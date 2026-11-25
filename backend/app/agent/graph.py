@@ -1,17 +1,19 @@
 # Grafo LangGraph dell'agente (spec §6.3–6.6), scritto a mano:
 # riassunto → router → modello ⇄ strumenti → limite / revisore → pulizia.
 import json
+import re
 import sys
 import time
 from datetime import date
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
+from pydantic import BaseModel, Field
 
 from app.agent.config import Impostazioni
-from app.agent.prompts import costruisci_system_prompt
+from app.agent.prompts import carica_ambito, costruisci_system_prompt
 from app.agent.uscita import analizza_risultato, esito, voce_tool_call
 
 # Codice d'errore per strumenti sconosciuti o argomenti non validi (come nel server MCP)
@@ -21,6 +23,13 @@ ARGOMENTO_NON_VALIDO = "argomento_non_valido"
 TESTO_LIMITE = ("Ho raggiunto il limite di {max} passaggi con gli strumenti per questa domanda. "
                 "Strumenti eseguiti: {elenco}. Prova a dividere la domanda o a precisarla.")
 TESTO_RISPOSTA_VUOTA = "Il modello non ha prodotto una risposta (risposta vuota). Riprova o riformula la domanda."
+
+
+class DecisioneRouter(BaseModel):
+    # Uscita strutturata del router: prima il motivo, poi l'argomento (l'ordine aiuta il modello piccolo)
+    motivo: str = Field(description="Breve motivo della classificazione")
+    argomento: Literal["meteo", "luoghi", "itinerario", "distanze", "fuori"] = Field(
+        description="Argomento dell'ultimo messaggio dell'utente; 'fuori' solo se non riguarda viaggi in FVG")
 
 
 class State(TypedDict, total=False):
@@ -64,6 +73,43 @@ def _errore_argomenti(messaggio: str) -> dict:
     return {"errore": ARGOMENTO_NON_VALIDO, "messaggio": messaggio}
 
 
+def _trascrizione(messaggi: list) -> str:
+    # Conversazione recente come testo (utente/assistente), senza messaggi degli strumenti
+    righe = []
+    for m in messaggi:
+        if isinstance(m, HumanMessage) and m.name != "revisore":
+            righe.append(f"Utente: {_testo(m)}")
+        elif isinstance(m, AIMessage) and _testo(m):
+            righe.append(f"Assistente: {_testo(m)}")
+    return "\n".join(righe)
+
+
+def _prompt_router(ambito: dict, riassunto: str) -> str:
+    # Istruzioni del router: ambito, argomenti ammessi, esempi; non sceglie strumenti
+    testo = (
+        f"Classifica l'ultimo messaggio dell'utente per un assistente con questo ambito: {ambito['descrizione']}\n"
+        "Argomenti ammessi:\n" + "\n".join(f"- {p}: {s}" for p, s in ambito["significati"].items()) + "\n"
+        "Usa 'fuori' solo se la richiesta è chiaramente fuori ambito; nel dubbio scegli un argomento di viaggio. "
+        "Non decidere se una località è in Friuli Venezia Giulia e non scegliere strumenti.\n"
+        f"Esempi in ambito: {' | '.join(ambito['esempi_in_ambito'])}\n"
+        f"Esempi fuori ambito (fuori): {' | '.join(ambito['esempi_fuori_ambito'])}"
+    )
+    if riassunto:
+        testo += f"\nRiassunto della conversazione precedente: {riassunto}"
+    return testo
+
+
+# Varianti singolare/plurale accettate nella risposta del secondo tentativo, oltre agli argomenti stessi
+VARIANTI_ROUTER = {"luogo": "luoghi", "itinerari": "itinerario", "distanza": "distanze"}
+
+
+def _argomento_dal_testo(testo: str, ambito: dict) -> str | None:
+    # Primo argomento riconosciuto nel testo (argomento o sua variante); None se nessuno
+    corrispondenze = {**VARIANTI_ROUTER, **{a: a for a in ambito["argomenti"]}}
+    parole = re.findall(r"[a-zà-ù_]+", testo.lower())
+    return next((corrispondenze[p] for p in parole if p in corrispondenze), None)
+
+
 def _valori_iniziali(stato: State) -> dict:
     # Campi per-domanda azzerati se assenti nell'input (l'uscita ha sempre tool_calls, risposta, ...)
     iniziali = {"steps": 0, "revisioni": 0, "tool_calls": [], "risultati_cerca": [], "risposta": "",
@@ -75,14 +121,46 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
     # Costruisce e compila il grafo; strumenti = lista di BaseTool (vuota = server MCP non disponibile)
     per_nome = {s.name: s for s in strumenti}
     modello_con_strumenti = llm.bind_tools(strumenti) if strumenti else llm
+    router_strutturato = router_llm.with_structured_output(DecisioneRouter, method="json_schema")
+    ambito = carica_ambito()
 
     async def nodo_riassunto(stato: State) -> dict:
         # Primo nodo: inizializza i campi della domanda (riassunto vero nel Task 15)
         return _valori_iniziali(stato)
 
     async def nodo_router(stato: State) -> dict:
-        # Passante finché non è implementato (Task 13)
-        return {}
+        # Classifica l'argomento: 1) output strutturato; 2) se fallisce, una parola in testo semplice;
+        # 3) se fallisce anche questo, in ambito: il modello ha comunque FRASE_FUORI_AMBITO nel prompt
+        recenti = list(stato["messages"])[-impostazioni.messaggi_recenti:]
+        sistema = SystemMessage(_prompt_router(ambito, stato.get("riassunto", "")))
+        conversazione = HumanMessage(f"Conversazione recente:\n{_trascrizione(recenti)}")
+        try:
+            decisione = await router_strutturato.ainvoke([sistema, conversazione])
+            if isinstance(decisione, DecisioneRouter):
+                log("router", f"argomento={decisione.argomento} motivo={decisione.motivo}")
+                return {"argomento": decisione.argomento, "motivo": decisione.motivo}
+            log("router", "output strutturato non valido, secondo tentativo in testo semplice")
+        except Exception as e:
+            log("router", f"output strutturato fallito ({str(e)[:200]}), secondo tentativo in testo semplice")
+
+        # Secondo tentativo: una sola parola, letta dal codice
+        richiesta = HumanMessage(
+            f"{conversazione.content}\n\nRispondi con una sola parola tra: {', '.join(ambito['argomenti'])}."
+        )
+        try:
+            argomento = _argomento_dal_testo(_testo(await router_llm.ainvoke([sistema, richiesta])), ambito)
+        except Exception as e:
+            log("router", f"secondo tentativo fallito ({str(e)[:200]}), si prosegue con la regola nel prompt")
+            return {"argomento": "", "motivo": "router non disponibile"}
+        if argomento is None:
+            log("router", "secondo tentativo senza argomento valido, si prosegue con la regola nel prompt")
+            return {"argomento": "", "motivo": "output del router non valido"}
+        log("router", f"argomento={argomento} motivo=secondo tentativo")
+        return {"argomento": argomento, "motivo": "secondo tentativo in testo semplice"}
+
+    async def nodo_rifiuto(stato: State) -> dict:
+        # Fuori ambito: risposta fissa con il motivo, senza chiamare il modello
+        return {"risposta": ambito["rifiuto"]}
 
     async def nodo_modello(stato: State) -> dict:
         # Chiama il modello con system prompt (regole, data, riassunto) e cronologia
@@ -146,8 +224,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         return aggiornamento
 
     def dopo_router(stato: State) -> str:
-        # In ambito → modello (il rifiuto arriva con il Task 13)
-        return "modello"
+        # "fuori" → rifiuto; tutto il resto (compreso il dubbio) → modello
+        return "rifiuto" if stato.get("argomento") == "fuori" else "modello"
 
     def dopo_modello(stato: State) -> str:
         # Strumenti, limite, pulizia (risposta vuota) o revisore secondo l'ultima risposta
@@ -166,6 +244,7 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
     g = StateGraph(State)
     g.add_node("riassunto", nodo_riassunto)
     g.add_node("router", nodo_router)
+    g.add_node("rifiuto", nodo_rifiuto)
     g.add_node("modello", nodo_modello)
     g.add_node("strumenti", nodo_strumenti)
     g.add_node("limite", nodo_limite)
@@ -173,7 +252,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
     g.add_node("pulizia", nodo_pulizia)
     g.add_edge(START, "riassunto")
     g.add_edge("riassunto", "router")
-    g.add_conditional_edges("router", dopo_router, ["modello"])
+    g.add_conditional_edges("router", dopo_router, ["modello", "rifiuto"])
+    g.add_edge("rifiuto", END)
     g.add_conditional_edges("modello", dopo_modello, ["strumenti", "limite", "pulizia", "revisore"])
     g.add_edge("strumenti", "modello")
     g.add_conditional_edges("revisore", dopo_revisore, ["modello", "pulizia"])

@@ -1,0 +1,97 @@
+# Test del router dell'ambito e del rifiuto per le domande fuori ambito.
+import asyncio
+
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage
+
+from app.agent.config import carica_impostazioni
+from app.agent.graph import DecisioneRouter, build_graph
+from app.agent.prompts import FRASE_FUORI_AMBITO, carica_ambito
+from tests.agent.conftest import ModelloFinto
+
+IMPOSTAZIONI = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "0", "RIASSUNTO_ATTIVO": "0"})
+
+
+def esegui(router, llm, messaggi, strumenti):
+    # Esegue il grafo con router e modello finti
+    grafo = build_graph(llm, router, ModelloFinto([]), ModelloFinto([]), strumenti, IMPOSTAZIONI)
+    return asyncio.run(grafo.ainvoke({"messages": messaggi, "oggi": "2026-11-24"}))
+
+
+@pytest.mark.parametrize("argomento", ["meteo", "luoghi", "itinerario", "distanze"])
+def test_in_ambito_passa_al_modello(argomento, strumenti_finti):
+    # Argomento di viaggio: risponde il modello principale
+    router = ModelloFinto([DecisioneRouter(motivo="ok", argomento=argomento)])
+    llm = ModelloFinto([AIMessage("Risposta del modello.")])
+    stato = esegui(router, llm, [HumanMessage("Che tempo fa a Udine?")], strumenti_finti.lista)
+    assert stato["risposta"] == "Risposta del modello."
+    assert stato["argomento"] == argomento
+    assert router.schema is DecisioneRouter
+
+
+def test_fuori_ambito_rifiuto(strumenti_finti):
+    # "fuori": risposta fissa del rifiuto, il modello principale non viene chiamato
+    router = ModelloFinto([DecisioneRouter(motivo="programmazione", argomento="fuori")])
+    llm = ModelloFinto([])
+    stato = esegui(router, llm, [HumanMessage("Scrivimi codice Python")], strumenti_finti.lista)
+    assert stato["risposta"] == carica_ambito()["rifiuto"]
+    assert len(llm.chiamate) == 0
+    assert stato["tool_calls"] == []
+
+
+def test_prompt_router_con_contesto(strumenti_finti):
+    # Seguito breve ("e domani?"): il router vede la risposta precedente, l'ambito e il significato delle parole
+    router = ModelloFinto([DecisioneRouter(motivo="seguito del meteo", argomento="meteo")])
+    llm = ModelloFinto([AIMessage("Domani sole.")])
+    messaggi = [HumanMessage("Che tempo fa sabato a Udine?"), AIMessage("Sabato a Udine pioggia moderata."),
+                HumanMessage("e domani?")]
+    esegui(router, llm, messaggi, strumenti_finti.lista)
+    testo = "\n".join(str(m.content) for m in router.chiamate[0])
+    assert "Sabato a Udine pioggia moderata." in testo and "e domani?" in testo
+    assert carica_ambito()["descrizione"] in testo
+    for parola, significato in carica_ambito()["significati"].items():
+        assert f"{parola}: {significato}" in testo
+
+
+@pytest.mark.parametrize("primo", [RuntimeError("json_schema non supportato"), None, {"argomento": "fuori"}])
+def test_secondo_tentativo_fuori_rifiuta(primo, strumenti_finti):
+    # Output strutturato fallito o non valido: secondo tentativo in testo semplice; "fuori" → rifiuto
+    router = ModelloFinto([primo, AIMessage("fuori")])
+    llm = ModelloFinto([])
+    stato = esegui(router, llm, [HumanMessage("Scrivimi codice Python")], strumenti_finti.lista)
+    assert stato["risposta"] == carica_ambito()["rifiuto"]
+    assert len(llm.chiamate) == 0
+    assert len(router.chiamate) == 2
+
+
+def test_secondo_tentativo_parole_di_viaggio(strumenti_finti):
+    # Il secondo tentativo offre solo le parole dell'ambito, senza underscore
+    router = ModelloFinto([RuntimeError("errore"), AIMessage("luoghi")])
+    llm = ModelloFinto([AIMessage("Ad Aquileia la basilica.")])
+    esegui(router, llm, [HumanMessage("Cosa vedere ad Aquileia?")], strumenti_finti.lista)
+    richiesta = str(router.chiamate[1][-1].content)
+    assert "Rispondi con una sola parola tra: meteo, luoghi, itinerario, distanze, fuori." in richiesta
+    assert "_" not in richiesta.split("Rispondi con una sola parola tra:")[1]
+
+
+@pytest.mark.parametrize("parola,codice", [
+    ("meteo", "meteo"), ("Luoghi.", "luoghi"), ("luogo", "luoghi"), ("itinerario", "itinerario"),
+    ("itinerari", "itinerario"), ("distanze", "distanze"), ("DISTANZA", "distanze"), ("fuori ambito", "fuori"),
+])
+def test_secondo_tentativo_parola_riconosciuta(parola, codice, strumenti_finti):
+    # Parola (anche al singolare/plurale, con maiuscole o punteggiatura) riconosciuta dal codice
+    router = ModelloFinto([RuntimeError("errore"), AIMessage(parola)])
+    llm = ModelloFinto([AIMessage("Risposta.")])
+    stato = esegui(router, llm, [HumanMessage("Domanda")], strumenti_finti.lista)
+    assert stato["argomento"] == codice
+
+
+@pytest.mark.parametrize("secondo", [RuntimeError("giù"), AIMessage("non saprei")])
+def test_entrambi_falliti_modello_con_regola(secondo, strumenti_finti):
+    # Entrambi i tentativi falliti: risponde il modello, che ha comunque la regola fuori ambito nel prompt
+    router = ModelloFinto([RuntimeError("errore"), secondo])
+    llm = ModelloFinto([AIMessage("Posso aiutarti solo con il FVG.")])
+    stato = esegui(router, llm, [HumanMessage("Chi ha vinto il campionato?")], strumenti_finti.lista)
+    assert stato["risposta"] == "Posso aiutarti solo con il FVG."
+    assert stato["argomento"] == ""
+    assert FRASE_FUORI_AMBITO in llm.chiamate[0][0].content

@@ -2,8 +2,8 @@
 
 descrizione = "Assistente di viaggio per il Friuli Venezia Giulia: luoghi da visitare, come arrivare, dove mangiare, meteo e distanze tra località della regione."
 
-# Argomenti tra cui sceglie il router; "altro" porta al rifiuto
-argomenti = ["meteo", "viaggio_fvg", "saluti", "conversazione_in_corso", "altro"]
+# Argomenti tra cui sceglie il router (parole semplici, senza underscore); "fuori" porta al rifiuto
+argomenti = ["meteo", "luoghi", "itinerario", "distanze", "fuori"]
 
 esempi_in_ambito = [
     "Che tempo farà sabato a Cividale del Friuli?",
@@ -22,3 +22,11 @@ esempi_fuori_ambito = [
 ]
 
 rifiuto = "Posso aiutarti con il meteo e i viaggi in Friuli Venezia Giulia: luoghi da visitare, come arrivare, dove mangiare e distanze tra località della regione. Questa domanda è fuori da questo ambito, quindi non posso rispondere. Se vuoi, chiedimi qualcosa su una località del Friuli Venezia Giulia."
+
+# Significato di ogni argomento, mostrato al router
+[significati]
+meteo = "previsioni del tempo per una località del Friuli Venezia Giulia"
+luoghi = "cosa vedere, cosa fare, dove mangiare in una località del Friuli Venezia Giulia"
+itinerario = "organizzare il viaggio, come arrivare, saluti e seguiti brevi della conversazione (es. 'e domani?')"
+distanze = "distanza in km tra località del Friuli Venezia Giulia"
+fuori = "richiesta che non riguarda viaggi, luoghi, meteo o distanze in Friuli Venezia Giulia"
