@@ -13,7 +13,7 @@ from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 
 from app.agent.config import Impostazioni
-from app.agent.prompts import carica_ambito, costruisci_system_prompt
+from app.agent.prompts import carica_ambito, costruisci_system_prompt, prompt_riassunto
 from app.agent.uscita import analizza_risultato, esito, voce_tool_call
 
 # Codice d'errore per strumenti sconosciuti o argomenti non validi (come nel server MCP)
@@ -89,6 +89,28 @@ def _errore_argomenti(messaggio: str) -> dict:
     return {"errore": ARGOMENTO_NON_VALIDO, "messaggio": messaggio}
 
 
+def _trascrizione_completa(messaggi: list) -> str:
+    # Trascrizione per il riassunto: utente, assistente e risultati degli strumenti (es. meteo già ottenuto)
+    righe = []
+    for m in messaggi:
+        if isinstance(m, HumanMessage) and m.name != "revisore":
+            righe.append(f"Utente: {_testo(m)}")
+        elif isinstance(m, AIMessage) and _testo(m):
+            righe.append(f"Assistente: {_testo(m)}")
+        elif isinstance(m, ToolMessage):
+            righe.append(f"Strumento {m.name}: {_testo(m)}")
+    return "\n".join(righe)
+
+
+def _taglio_riassunto(messaggi: list, recenti: int) -> int:
+    # Indice da cui tenere i messaggi interi: gli ultimi `recenti`, spostati indietro fino a un messaggio
+    # dell'utente, così una richiesta di strumento non resta separata dal suo risultato
+    taglio = max(len(messaggi) - recenti, 0)
+    while taglio > 0 and not (isinstance(messaggi[taglio], HumanMessage) and messaggi[taglio].name != "revisore"):
+        taglio -= 1
+    return taglio
+
+
 def _trascrizione(messaggi: list) -> str:
     # Conversazione recente come testo (utente/assistente), senza messaggi degli strumenti
     righe = []
@@ -160,8 +182,35 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
     ambito = carica_ambito()
 
     async def nodo_riassunto(stato: State) -> dict:
-        # Primo nodo: inizializza i campi della domanda (riassunto vero nel Task 15)
-        return _valori_iniziali(stato)
+        # Primo nodo: inizializza i campi della domanda; oltre SOGLIA_RIASSUNTO riassume i messaggi vecchi,
+        # tiene interi gli ultimi MESSAGGI_RECENTI e li toglie dallo stato. Errore → cronologia intera.
+        iniziali = _valori_iniziali(stato)
+        messaggi = list(stato["messages"])
+        if not impostazioni.riassunto_attivo or len(messaggi) <= impostazioni.soglia_riassunto:
+            return iniziali
+        taglio = _taglio_riassunto(messaggi, impostazioni.messaggi_recenti)
+        vecchi = messaggi[:taglio]
+        if not vecchi:
+            return iniziali
+        precedente = stato.get("riassunto", "")
+        richiesta = HumanMessage(
+            (f"Riassunto precedente:\n{precedente}\n\n" if precedente else "")
+            + f"Conversazione da riassumere:\n{_trascrizione_completa(vecchi)}"
+        )
+        oggi = date.fromisoformat(stato["oggi"])
+        sistema = SystemMessage(prompt_riassunto(oggi, impostazioni.riassunto_max_parole))
+        try:
+            nuovo = _testo(await riassunto_llm.ainvoke([sistema, richiesta]))
+        except Exception as e:
+            log("riassunto", f"errore, si usa la cronologia intera: {str(e)[:200]}")
+            return iniziali
+        if not nuovo:
+            log("riassunto", "riassunto vuoto, si usa la cronologia intera")
+            return iniziali
+        log("riassunto", f"riassunti {len(vecchi)} messaggi, tenuti {len(messaggi) - taglio}")
+        return {**iniziali, "riassunto": nuovo,
+                "messages": [RemoveMessage(id=m.id) for m in vecchi],
+                "messaggi_riassunti": stato.get("messaggi_riassunti", 0) + len(vecchi)}
 
     async def nodo_router(stato: State) -> dict:
         # Classifica l'argomento: 1) output strutturato; 2) se fallisce, una parola in testo semplice;

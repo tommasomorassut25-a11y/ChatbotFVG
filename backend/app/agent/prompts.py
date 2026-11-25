@@ -98,6 +98,21 @@ def costruisci_system_prompt(oggi: date, riassunto: str, strumenti_disponibili: 
     return testo
 
 
+def prompt_riassunto(oggi: date, max_parole: int) -> str:
+    # Istruzioni del riassunto della parte vecchia della conversazione (spec §6.4.1)
+    return (
+        "Riassumi la conversazione tra un utente e un assistente di viaggio per il Friuli Venezia Giulia. "
+        "Se c'è un riassunto precedente, uniscilo alla nuova parte in un unico riassunto. Conserva:\n"
+        "- preferenze dell'utente (interessi, cibo, budget, con chi viaggia);\n"
+        "- località del Friuli Venezia Giulia citate, con la provincia;\n"
+        f"- date del viaggio come date di calendario: oggi è {data_in_italiano(oggi)}, quindi converti "
+        "\"domani\", \"sabato\" e simili nella data esatta;\n"
+        "- meteo già ottenuto: località, giorno, condizioni, temperature minima e massima.\n"
+        f"Scrivi in italiano, testo semplice senza elenchi né titoli, al massimo {max_parole} parole. "
+        "Non aggiungere informazioni che non sono nella conversazione."
+    )
+
+
 def carica_ambito(percorso: Path = Path(__file__).with_name("ambito.toml")) -> dict:
     # Ambito dell'assistente (argomenti, esempi, testo del rifiuto) letto dal file TOML
     with open(percorso, "rb") as f:
