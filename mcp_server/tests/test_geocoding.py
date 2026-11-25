@@ -111,3 +111,26 @@ def test_fuori_riquadro(risolvi):
     finto = {"results": [{"name": "Trieste", "feature_code": "PPLA", "admin1": "Friuli Venezia Giulia",
                           "admin2": "Provincia di Trieste", "latitude": 40.0, "longitude": 13.7}]}
     assert errore(risolvi, "Trieste", handler=lambda r: httpx.Response(200, json=finto)).codice == "citta_non_trovata"
+
+
+@pytest.mark.parametrize("testo", [
+    "Trieste, Italia", "Trieste, TS", "Trieste, Friuli Venezia Giulia", "Trieste, FVG",
+    "Trieste, provincia di Trieste",
+])
+def test_qualificatore_regione_o_sigla(risolvi, testo):
+    # Dopo la virgola: nazione, regione, sigla o "provincia di ..." non devono dare fuori_regione
+    assert risolvi(testo).nome == "Trieste"
+
+
+def test_sigla_provincia_filtra(risolvi):
+    # "San Giorgio, UD": la sigla filtra sulla provincia di Udine (resta ambigua, ma in FVG)
+    e = errore(risolvi, "San Giorgio, UD")
+    assert e.codice == "localita_ambigua"
+    assert {c["provincia"] for c in e.extra["candidati"]} == {"Udine"}
+
+
+def test_provincia_sbagliata_non_fuori_regione(risolvi):
+    # Località FVG con provincia sbagliata: non è fuori regione, e il messaggio cita la provincia
+    e = errore(risolvi, "Trieste, Pordenone")
+    assert e.codice == "citta_non_trovata"
+    assert "Pordenone" in e.messaggio

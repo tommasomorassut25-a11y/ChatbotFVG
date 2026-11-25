@@ -18,6 +18,23 @@ LOCALITA_CORPUS: tuple[str, ...] = (
     "Valvasone Arzene",
 )
 
+# Nomi brevi che non sono l'inizio del nome ufficiale: nome normalizzato → nome del corpus
+ALIAS = {"aurisina": "Duino-Aurisina", "arzene": "Valvasone Arzene"}
+
+
+def localita_canonica(localita: str) -> str | None:
+    # Nome del corpus corrispondente a `localita` (esatto, alias o inizio univoco); None se non coperta
+    chiave = normalizza(localita)
+    per_nome = {normalizza(l): l for l in LOCALITA_CORPUS}
+    if chiave in per_nome:
+        return per_nome[chiave]
+    if chiave in ALIAS:
+        return ALIAS[chiave]
+    # "Cividale" → "Cividale del Friuli": solo se una sola località inizia così
+    iniziano = [l for n, l in per_nome.items() if n.startswith(chiave + " ")]
+    return iniziano[0] if len(iniziano) == 1 else None
+
+
 # Limiti ammessi per k (numero di passaggi restituiti)
 K_MIN, K_MAX = 1, 10
 
@@ -62,12 +79,15 @@ def cerca(query: str, localita: str, sezione: str, k: int) -> dict:
         if not isinstance(k, int) or not K_MIN <= k <= K_MAX:
             raise ErroreStrumento(ARGOMENTO_NON_VALIDO, f"k deve essere tra {K_MIN} e {K_MAX} (ricevuto {k}).")
 
-        filtro_localita = normalizza(localita or "")
-        if filtro_localita and filtro_localita not in {normalizza(l) for l in LOCALITA_CORPUS}:
-            raise ErroreStrumento(
-                LOCALITA_NON_COPERTA,
-                f"La località '{localita}' non è coperta dai documenti disponibili.",
-            )
+        filtro_localita = ""
+        if (localita or "").strip():
+            canonica = localita_canonica(localita)
+            if canonica is None:
+                raise ErroreStrumento(
+                    LOCALITA_NON_COPERTA,
+                    f"La località '{localita}' non è coperta dai documenti disponibili.",
+                )
+            filtro_localita = normalizza(canonica)  # si filtra sul nome ufficiale del corpus
 
         filtro_sezione = normalizza(sezione or "")
         passaggi = [

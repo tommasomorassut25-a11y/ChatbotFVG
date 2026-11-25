@@ -22,6 +22,12 @@ LON_MIN, LON_MAX = 12.3, 13.95
 # Numero massimo di candidati restituiti con localita_ambigua
 MAX_CANDIDATI = 5
 
+# Sigle delle province del FVG, usate nella forma "Località, UD"
+SIGLE_PROVINCE = {"ud": "udine", "pn": "pordenone", "go": "gorizia", "ts": "trieste"}
+
+# Qualificatori dopo la virgola che non indicano una provincia (nazione o regione): nessun filtro
+QUALIFICATORI_GENERICI = {"italia", "italy", "fvg", "friuli", "friuli venezia giulia"}
+
 
 @dataclass(frozen=True)
 class Localita:
@@ -62,6 +68,22 @@ def _localita(risultato: dict) -> Localita:
     return Localita(risultato["name"], _provincia(risultato), risultato["latitude"], risultato["longitude"])
 
 
+def _filtro_provincia(qualificatore: str, regione: str) -> str:
+    # Testo dopo la virgola → nome di provincia normalizzato; "" se non serve filtrare
+    q = normalizza(qualificatore)
+    if q.startswith("provincia di "):
+        q = q[len("provincia di "):]
+    if q in QUALIFICATORI_GENERICI or q == regione:
+        return ""
+    return SIGLE_PROVINCE.get(q, q)
+
+
+def _corrisponde(risultato: dict, chiave: str) -> bool:
+    # Nome uguale all'input, oppure che inizia con l'input seguito da uno spazio
+    n = normalizza(risultato["name"])
+    return n == chiave or n.startswith(chiave + " ")
+
+
 def _candidato(risultato: dict) -> dict:
     # Voce della lista candidati di localita_ambigua
     return {"localita": risultato["name"], "provincia": _provincia(risultato)}
@@ -79,9 +101,11 @@ def risolvi_localita(
         raise ErroreStrumento(LOCALITA_MANCANTE, "Località non indicata: chiedere all'utente quale località intende.")
 
     # "Località, provincia": il nome va nella richiesta, la provincia filtra su admin2
-    nome, _, provincia = testo.partition(",")
-    nome, provincia = nome.strip(), normalizza(provincia)
+    nome, _, qualificatore = testo.partition(",")
+    nome, qualificatore = nome.strip(), qualificatore.strip()
     chiave = normalizza(nome)
+    regione = normalizza(impostazioni.regione)
+    provincia = _filtro_provincia(qualificatore, regione)
 
     dati = get_json(
         impostazioni.geocoding_url,
@@ -96,13 +120,10 @@ def risolvi_localita(
     # Regola 1: solo luoghi abitati (PPL*), niente aeroporti o altro
     abitati = [r for r in risultati if (r.get("feature_code") or "").startswith("PPL")]
 
-    # Regola 2: solo regione configurata e coordinate nel riquadro; regola 3: filtro provincia
-    regione = normalizza(impostazioni.regione)
-    in_regione = [
-        r for r in abitati
-        if normalizza(r.get("admin1") or "") == regione and _nel_riquadro(r)
-        and (not provincia or normalizza(_provincia(r)) == provincia)
-    ]
+    # Regola 2: solo regione configurata e coordinate nel riquadro
+    nella_regione = [r for r in abitati if normalizza(r.get("admin1") or "") == regione and _nel_riquadro(r)]
+    # Regola 3: filtro sulla provincia indicata dopo la virgola
+    in_regione = [r for r in nella_regione if not provincia or normalizza(_provincia(r)) == provincia]
 
     # Regola 4: scelta tra i candidati con nome esatto
     esatti = [r for r in in_regione if normalizza(r["name"]) == chiave]
@@ -131,6 +152,13 @@ def risolvi_localita(
             f"Il nome '{nome}' corrisponde a più località del Friuli Venezia Giulia: "
             "chiedere all'utente quale intende.",
             candidati=[_candidato(r) for r in candidati[:MAX_CANDIDATI]],
+        )
+
+    # Località presente in FVG ma non nella provincia indicata: non è fuori regione
+    if provincia and any(_corrisponde(r, chiave) for r in nella_regione):
+        raise ErroreStrumento(
+            CITTA_NON_TROVATA,
+            f"Nessuna località '{nome}' in provincia di {qualificatore}: chiedere all'utente di verificare la provincia.",
         )
 
     # Regola 5: nessun candidato FVG ma luoghi in altre regioni italiane

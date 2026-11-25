@@ -105,3 +105,24 @@ def test_oggi_fuso_inesistente():
     from mcp_server.server import _oggi
     with pytest.raises(ValueError, match="FUSO_ORARIO"):
         _oggi("Europa/Inesistente")
+
+
+def test_configurazione_non_valida_scrive_log(monkeypatch, capsys):
+    # Configurazione errata: la chiamata fallisce ma lascia comunque la riga di log
+    monkeypatch.setenv("METEO_ORIZZONTE_GIORNI", "0")
+
+    async def _go():
+        async with Client(mcp) as c:
+            return await c.call_tool("meteo", {"localita": "Trieste", "data": "domani"}, raise_on_error=False)
+    r = asyncio.run(_go())
+    assert r.is_error
+    righe = [x for x in capsys.readouterr().err.splitlines() if "strumento=meteo" in x]
+    assert len(righe) == 1 and "esito=eccezione" in righe[0]
+
+
+def test_verifica_configurazione_all_avvio(monkeypatch):
+    # All'avvio una configurazione errata blocca subito il server, con il nome della variabile
+    from mcp_server.server import verifica_configurazione
+    monkeypatch.setenv("FUSO_ORARIO", "Europa/Inesistente")
+    with pytest.raises(ValueError, match="FUSO_ORARIO"):
+        verifica_configurazione()

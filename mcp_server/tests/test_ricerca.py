@@ -70,3 +70,23 @@ def test_chiavi_esatte_e_dato_di_prova():
         assert set(p) == CHIAVI
         assert p["testo"].startswith("[DATO DI PROVA]")
         assert p["url"].startswith("https://it.wikivoyage.org/wiki/")
+
+
+import pytest
+
+
+@pytest.mark.parametrize("breve,canonico", [
+    ("Cividale", "Cividale del Friuli"), ("lignano", "Lignano Sabbiadoro"),
+    ("San Daniele", "San Daniele del Friuli"), ("Aurisina", "Duino-Aurisina"), ("Arzene", "Valvasone Arzene"),
+])
+def test_nome_breve_nel_corpus(breve, canonico):
+    # Un nome abbreviato di una località del corpus non è "non coperta"
+    r = cerca("cosa vedere", breve, "", 5)
+    assert r["errore"] != "localita_non_coperta"
+
+
+def test_nome_breve_filtra_sul_canonico():
+    # "Cividale" restituisce i passaggi di Cividale del Friuli
+    r = cerca("cosa vedere", "Cividale", "", 10)
+    assert r["errore"] is None
+    assert {p["localita"] for p in r["risultati"]} == {"Cividale del Friuli"}

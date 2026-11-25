@@ -22,7 +22,9 @@ Con Docker Compose il servizio `mcp_server` usa questo Dockerfile e le variabili
 
 ## Variabili d'ambiente
 
-Tutte facoltative: senza variabile vale il default.
+Tutte facoltative: una variabile assente o vuota prende il default. Un valore non valido (es.
+`METEO_ORIZZONTE_GIORNI` fuori da 1–16, `OPENMETEO_TIMEOUT_S` ≤ 0, `METEO_LIMITE_GIORNALIERO` < 0,
+`FUSO_ORARIO` inesistente) blocca l'avvio del server con un errore che nomina la variabile.
 
 | Variabile | Default | Significato |
 |---|---|---|
@@ -73,6 +75,8 @@ snake_case) e `messaggio` (`null` o testo italiano). Gli errori sono risultati, 
 
 ### `cerca_luoghi(query: str, localita: str = "", sezione: str = "", k: int = 5)`
 - Ricerca nelle guide Wikivoyage delle 20 località del corpus; `k` tra 1 e 10.
+- `localita` accetta anche nomi brevi univoci ("Cividale", "Lignano", "San Daniele", "Aurisina"),
+  ricondotti al nome del corpus.
 - Risultato (formato del README del progetto, più `messaggio`):
 ```json
 {"risultati": [{"testo": "…", "localita": "Cividale del Friuli", "sezione": "Da vedere",
@@ -86,6 +90,9 @@ snake_case) e `messaggio` (`null` o testo italiano). Gli errori sono risultati, 
 ### Geocoding (comune a `meteo` e `distanza`)
 Solo luoghi abitati (niente aeroporti), solo `admin1 = REGIONE` e coordinate nel riquadro del FVG;
 il comune prevale sulle frazioni omonime; nomi ambigui → `localita_ambigua` con al massimo 5 candidati.
+Forma "Località, X": X può essere la provincia ("Udine", "provincia di Udine") o la sigla (UD, PN, GO, TS)
+che filtra i candidati; "Italia", "FVG" o il nome della regione non filtrano. Località FVG con provincia
+sbagliata → `citta_non_trovata`, mai `fuori_regione`.
 
 ## Test
 

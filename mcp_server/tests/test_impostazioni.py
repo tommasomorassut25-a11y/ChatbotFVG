@@ -31,3 +31,25 @@ def test_da_ambiente(monkeypatch):
     i = ImpostazioniServer.da_ambiente()
     assert (i.timeout_s, i.orizzonte_giorni, i.ricerca_finta) == (2.5, 3, False)
     assert i.fuso_orario == "Europe/London"
+
+
+import pytest
+
+
+def test_variabili_vuote_prendono_default(monkeypatch):
+    # In Docker Compose una variabile assente in .env può arrivare vuota: vale il default
+    for v in VARIABILI:
+        monkeypatch.setenv(v, "")
+    i = ImpostazioniServer.da_ambiente()
+    assert i == ImpostazioniServer()
+
+
+@pytest.mark.parametrize("variabile,valore", [
+    ("METEO_ORIZZONTE_GIORNI", "0"), ("METEO_ORIZZONTE_GIORNI", "17"),
+    ("OPENMETEO_TIMEOUT_S", "0"), ("METEO_LIMITE_GIORNALIERO", "-1"), ("METEO_ORIZZONTE_GIORNI", "tre"),
+])
+def test_valori_fuori_intervallo(monkeypatch, variabile, valore):
+    # Valori non validi: errore di configurazione che nomina la variabile
+    monkeypatch.setenv(variabile, valore)
+    with pytest.raises(ValueError, match=variabile):
+        ImpostazioniServer.da_ambiente()

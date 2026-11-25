@@ -55,9 +55,11 @@ def meteo(localita: str = "", data: str = "") -> dict:
     data: AAAA-MM-GG oppure "oggi", "domani", "dopodomani", "sabato", "tra 3 giorni", "15 dicembre"; massimo 7 giorni da oggi.
     Restituisce temperatura minima e massima (°C), probabilità di precipitazione (%) e descrizione.
     Se `errore` non è null, riferisci il `messaggio` all'utente. Riformula il risultato in italiano semplice."""
-    impostazioni, contatore = _contesto()
-    return _registra("meteo", {"localita": localita, "data": data},
-                     lambda: _meteo.meteo(localita, data, contatore, impostazioni, _oggi(impostazioni.fuso_orario)))
+    def esegui() -> dict:
+        # configurazione letta dentro _registra: anche un suo errore lascia la riga di log
+        impostazioni, contatore = _contesto()
+        return _meteo.meteo(localita, data, contatore, impostazioni, _oggi(impostazioni.fuso_orario))
+    return _registra("meteo", {"localita": localita, "data": data}, esegui)
 
 
 @mcp.tool(annotations=ANNOTAZIONI)
@@ -65,9 +67,11 @@ def distanza(da: str = "", a: str = "") -> dict:
     """Distanza in linea d'aria (km) tra due località del Friuli Venezia Giulia (es. da "Udine" a "Trieste").
     Non è un percorso stradale: dillo sempre all'utente.
     Se `errore` non è null, riferisci il `messaggio` all'utente. Riformula il risultato in italiano semplice."""
-    impostazioni, contatore = _contesto()
-    return _registra("distanza", {"da": da, "a": a},
-                     lambda: _distanza.distanza(da, a, contatore, impostazioni, _oggi(impostazioni.fuso_orario)))
+    def esegui() -> dict:
+        # configurazione letta dentro _registra: anche un suo errore lascia la riga di log
+        impostazioni, contatore = _contesto()
+        return _distanza.distanza(da, a, contatore, impostazioni, _oggi(impostazioni.fuso_orario))
+    return _registra("distanza", {"da": da, "a": a}, esegui)
 
 
 def _ricerca_vera(query: str, localita: str, sezione: str, k: int) -> dict:
@@ -82,16 +86,25 @@ def cerca_luoghi(query: str, localita: str = "", sezione: str = "", k: int = 5) 
     localita: filtro facoltativo (es. "Cividale del Friuli"); sezione: filtro facoltativo (es. "Da vedere", "Dove mangiare"); k: 1–10 passaggi.
     Ogni passaggio ha testo, localita, sezione, url e punteggio: cita sempre località, sezione e url usati.
     Se `errore` non è null, riferisci il `messaggio` all'utente. Riformula il risultato in italiano semplice."""
+    def esegui() -> dict:
+        # ricerca finta o vera secondo RICERCA_FINTA, letta dentro _registra
+        funzione = _ricerca.cerca if ImpostazioniServer.da_ambiente().ricerca_finta else _ricerca_vera
+        return funzione(query, localita, sezione, k)
+    return _registra("cerca_luoghi", {"query": query, "localita": localita, "sezione": sezione, "k": k}, esegui)
+
+
+def verifica_configurazione() -> ImpostazioniServer:
+    # Legge e controlla tutte le variabili (fuso compreso): un errore blocca l'avvio con il nome della variabile
     impostazioni = ImpostazioniServer.da_ambiente()
-    funzione = _ricerca.cerca if impostazioni.ricerca_finta else _ricerca_vera
-    return _registra("cerca_luoghi", {"query": query, "localita": localita, "sezione": sezione, "k": k},
-                     lambda: funzione(query, localita, sezione, k))
+    _oggi(impostazioni.fuso_orario)
+    return impostazioni
 
 
 def main() -> None:
-    # Log su stderr in UTF-8, poi avvio in streamable HTTP su 0.0.0.0:8001/mcp
+    # Log su stderr in UTF-8, controllo della configurazione, poi avvio in streamable HTTP su 0.0.0.0:8001/mcp
     if hasattr(sys.stderr, "reconfigure"):
         sys.stderr.reconfigure(encoding="utf-8")
+    verifica_configurazione()
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     mcp.run(transport="http", host="0.0.0.0", port=8001, path="/mcp", show_banner=False)
 
