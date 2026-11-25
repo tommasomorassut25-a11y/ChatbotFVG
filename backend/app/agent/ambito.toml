@@ -1,0 +1,24 @@
+# Ambito dell'assistente di viaggio FVG: usato dal router per classificare la domanda e dal nodo rifiuto.
+
+descrizione = "Assistente di viaggio per il Friuli Venezia Giulia: luoghi da visitare, come arrivare, dove mangiare, meteo e distanze tra località della regione."
+
+# Argomenti tra cui sceglie il router; "altro" porta al rifiuto
+argomenti = ["meteo", "viaggio_fvg", "saluti", "conversazione_in_corso", "altro"]
+
+esempi_in_ambito = [
+    "Che tempo farà sabato a Cividale del Friuli?",
+    "Cosa posso vedere ad Aquileia?",
+    "Dove si mangia bene a Grado?",
+    "Quanti km ci sono tra Udine e Trieste?",
+    "Ciao, mi aiuti a organizzare un weekend in Carnia?",
+    "E domenica invece?",
+]
+
+esempi_fuori_ambito = [
+    "Scrivimi una funzione Python che ordina una lista.",
+    "Chi ha vinto il campionato di calcio l'anno scorso?",
+    "Cosa vedere a Roma?",
+    "Fammi i compiti di matematica.",
+]
+
+rifiuto = "Posso aiutarti con il meteo e i viaggi in Friuli Venezia Giulia: luoghi da visitare, come arrivare, dove mangiare e distanze tra località della regione. Questa domanda è fuori da questo ambito, quindi non posso rispondere. Se vuoi, chiedimi qualcosa su una località del Friuli Venezia Giulia."
