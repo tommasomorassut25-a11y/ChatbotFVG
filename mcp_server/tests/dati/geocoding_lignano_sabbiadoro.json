@@ -1,0 +1,24 @@
+{
+ "results": [
+  {
+   "id": 3174729,
+   "name": "Lignano Sabbiadoro",
+   "latitude": 45.6759,
+   "longitude": 13.11727,
+   "elevation": 2.0,
+   "feature_code": "PPLA3",
+   "country_code": "IT",
+   "admin1_id": 3176525,
+   "admin2_id": 3165071,
+   "admin3_id": 6542083,
+   "timezone": "Europe/Rome",
+   "population": 5837,
+   "country_id": 3175395,
+   "country": "Italia",
+   "admin1": "Friuli Venezia Giulia",
+   "admin2": "Provincia di Udine",
+   "admin3": "Comune di Lignano Sabbiadoro"
+  }
+ ],
+ "generationtime_ms": 0.202775
+}

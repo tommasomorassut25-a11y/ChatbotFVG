@@ -17,5 +17,8 @@ fastmcp==3.4.11
 # Richieste HTTP sincrone verso Open-Meteo (geocoding e previsioni); MockTransport nei test
 httpx==0.28.1
 
+# Database dei fusi orari per zoneinfo (Europe/Rome): necessario su Windows, che non lo include
+tzdata==2026.6
+
 # Test automatici
 pytest==9.1.1
