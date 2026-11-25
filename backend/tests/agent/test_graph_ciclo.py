@@ -1,0 +1,102 @@
+# Test del ciclo modello ⇄ strumenti del grafo: risposta diretta, strumenti, errori, limite, risposta vuota.
+import asyncio
+import json
+
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+
+from app.agent.config import carica_impostazioni
+from app.agent.graph import build_graph
+from app.agent.prompts import FRASE_SENZA_STRUMENTI
+from tests.agent.conftest import ModelloFinto
+
+# Revisore e riassunto spenti: qui si prova solo il ciclo
+IMPOSTAZIONI = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "0", "RIASSUNTO_ATTIVO": "0"})
+
+
+def chiede(nome: str, argomenti: dict, id_: str = "c1") -> AIMessage:
+    # Risposta del modello che chiede uno strumento
+    return AIMessage(content="", tool_calls=[{"name": nome, "args": argomenti, "id": id_}])
+
+
+def esegui(llm, strumenti, domanda="Cosa vedere a Cividale?"):
+    # Costruisce il grafo con i finti e lo esegue su una domanda
+    grafo = build_graph(llm, ModelloFinto([]), ModelloFinto([]), ModelloFinto([]), strumenti, IMPOSTAZIONI)
+    return asyncio.run(grafo.ainvoke({"messages": [HumanMessage(domanda)], "oggi": "2026-11-24"}))
+
+
+def test_risposta_diretta(strumenti_finti):
+    # Nessuno strumento: la risposta del modello è quella finale
+    stato = esegui(ModelloFinto([AIMessage("Ciao!")]), strumenti_finti.lista, "Ciao")
+    assert stato["risposta"] == "Ciao!"
+    assert stato["tool_calls"] == []
+
+
+def test_un_strumento(strumenti_finti):
+    # Il modello chiede cerca_luoghi, riceve il JSON come ToolMessage, poi risponde
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "cosa vedere", "localita": "Cividale del Friuli"}),
+                        AIMessage("Il Tempietto Longobardo.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert stato["risposta"] == "Il Tempietto Longobardo."
+    voce = stato["tool_calls"][0]
+    assert (voce["nome"], voce["esito"]) == ("cerca_luoghi", "ok")
+    assert voce["durata_ms"] >= 0
+    assert stato["risultati_cerca"] and stato["risultati_cerca"][0]["risultati"]
+    tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
+    assert json.loads(tool_msg[0].content)["errore"] is None
+
+
+def test_errore_strumento_torna_al_modello(strumenti_finti):
+    # Errore dello strumento: registrato come esito e restituito al modello, nessuna eccezione
+    strumenti_finti.risposte["meteo"] = {"errore": "fuori_regione", "messaggio": "Località fuori dal FVG"}
+    llm = ModelloFinto([chiede("meteo", {"localita": "Portogruaro", "data": "domani"}),
+                        AIMessage("Portogruaro è fuori dal FVG.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert stato["tool_calls"][0]["esito"] == "fuori_regione"
+    tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
+    assert json.loads(tool_msg[0].content)["errore"] == "fuori_regione"
+    assert stato["risultati_cerca"] == []
+
+
+def test_strumento_sconosciuto(strumenti_finti):
+    # Strumento inesistente: ToolMessage d'errore argomento_non_valido, esito registrato
+    llm = ModelloFinto([chiede("volo", {"da": "Trieste"}), AIMessage("Non posso prenotare voli.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert stato["tool_calls"][0] == {"nome": "volo", "argomenti": {"da": "Trieste"},
+                                      "esito": "argomento_non_valido", "durata_ms": stato["tool_calls"][0]["durata_ms"]}
+    tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
+    assert json.loads(tool_msg[0].content)["errore"] == "argomento_non_valido"
+
+
+def test_argomenti_mancanti(strumenti_finti):
+    # cerca_luoghi senza query: la validazione fallisce, ma torna un risultato d'errore al modello
+    llm = ModelloFinto([chiede("cerca_luoghi", {}), AIMessage("Mi serve sapere cosa cerchi.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert stato["tool_calls"][0]["esito"] == "argomento_non_valido"
+    assert stato["risposta"] == "Mi serve sapere cosa cerchi."
+
+
+def test_limite(strumenti_finti):
+    # Il modello chiede sempre meteo: dopo 6 esecuzioni si ferma con il testo del limite
+    llm = ModelloFinto([chiede("meteo", {"localita": "Udine", "data": "domani"}, f"c{i}") for i in range(7)])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert stato["risposta"].startswith("Ho raggiunto il limite di 6 passaggi")
+    assert "meteo → ok" in stato["risposta"]
+    assert len(stato["tool_calls"]) == 6
+    assert len(llm.chiamate) == 7
+
+
+def test_risposta_vuota(strumenti_finti):
+    # Risposta vuota senza tool_call (tipico dei modelli che ragionano a lungo): testo chiaro
+    stato = esegui(ModelloFinto([AIMessage("")]), strumenti_finti.lista)
+    assert stato["risposta"] == ("Il modello non ha prodotto una risposta (risposta vuota). "
+                                 "Riprova o riformula la domanda.")
+
+
+def test_senza_strumenti():
+    # Server MCP non disponibile: prompt con la frase dedicata, modello senza bind_tools
+    llm = ModelloFinto([AIMessage("Il servizio non è disponibile.")])
+    stato = esegui(llm, [])
+    sistema = llm.chiamate[0][0]
+    assert isinstance(sistema, SystemMessage) and FRASE_SENZA_STRUMENTI in sistema.content
+    assert llm.strumenti is None
+    assert stato["risposta"] == "Il servizio non è disponibile."
