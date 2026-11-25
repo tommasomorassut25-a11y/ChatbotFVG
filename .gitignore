@@ -41,6 +41,8 @@ data/processed/
 *.bz2
 qdrant_storage/
 pgdata/
+# Contatore locale delle richieste meteo (SQLite) del server MCP
+dati/
 
 # --- IDE / OS ---
 .vscode/
