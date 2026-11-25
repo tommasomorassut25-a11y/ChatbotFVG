@@ -32,6 +32,22 @@ class DecisioneRouter(BaseModel):
         description="Argomento dell'ultimo messaggio dell'utente; 'fuori' solo se non riguarda viaggi in FVG")
 
 
+class DecisioneRevisore(BaseModel):
+    # Uscita strutturata del revisore: prima il motivo, poi il giudizio
+    motivo: str = Field(description="Breve motivo: cosa manca o perché la risposta va bene")
+    coerente: bool = Field(description="true se la risposta copre tutte le parti della domanda e resta in tema")
+
+
+# Istruzioni del revisore: controlla solo completezza e tema, non la verità dei dati
+PROMPT_REVISORE = (
+    "Controlli la risposta di un assistente di viaggio per il Friuli Venezia Giulia. "
+    "Ricevi solo la domanda dell'utente e la risposta proposta. "
+    "La risposta è coerente se copre tutte le parti della domanda e non devia dal tema. "
+    "Non verificare se i dati sono veri. Saluti brevi, richieste di chiarimento ed errori dichiarati "
+    "(es. meteo non disponibile, località non coperta) sono coerenti."
+)
+
+
 class State(TypedDict, total=False):
     # Stato del grafo per una domanda (spec §6.3 più i campi d'uscita)
     messages: Annotated[list, add_messages]  # cronologia (system prompt escluso)
@@ -110,6 +126,24 @@ def _argomento_dal_testo(testo: str, ambito: dict) -> str | None:
     return next((corrispondenze[p] for p in parole if p in corrispondenze), None)
 
 
+def _si_no_dal_testo(testo: str) -> bool | None:
+    # Secondo tentativo del revisore: True per "sì"/"si", False per "no"; None se nessuna delle due
+    for parola in re.findall(r"[a-zà-ù]+", testo.lower()):
+        if parola in ("sì", "si"):
+            return True
+        if parola == "no":
+            return False
+    return None
+
+
+def _ultima_domanda(messaggi: list) -> str:
+    # Testo dell'ultimo messaggio dell'utente (escluse le indicazioni del revisore)
+    for m in reversed(messaggi):
+        if isinstance(m, HumanMessage) and m.name != "revisore":
+            return _testo(m)
+    return ""
+
+
 def _valori_iniziali(stato: State) -> dict:
     # Campi per-domanda azzerati se assenti nell'input (l'uscita ha sempre tool_calls, risposta, ...)
     iniziali = {"steps": 0, "revisioni": 0, "tool_calls": [], "risultati_cerca": [], "risposta": "",
@@ -122,6 +156,7 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
     per_nome = {s.name: s for s in strumenti}
     modello_con_strumenti = llm.bind_tools(strumenti) if strumenti else llm
     router_strutturato = router_llm.with_structured_output(DecisioneRouter, method="json_schema")
+    revisore_strutturato = revisore_llm.with_structured_output(DecisioneRevisore, method="json_schema")
     ambito = carica_ambito()
 
     async def nodo_riassunto(stato: State) -> dict:
@@ -202,8 +237,44 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         return {"risposta": TESTO_LIMITE.format(max=impostazioni.max_iterazioni, elenco=elenco)}
 
     async def nodo_revisore(stato: State) -> dict:
-        # Passante finché non è implementato (Task 14)
-        return {}
+        # Controlla che la bozza copra la domanda: 1) output strutturato; 2) "sì"/"no" in testo semplice;
+        # 3) se fallisce anche questo, bozza approvata. Massimo MAX_REVISIONI riscritture.
+        if stato.get("revisioni", 0) >= impostazioni.max_revisioni:
+            log("revisore", "numero massimo di revisioni raggiunto, bozza accettata")
+            return {}
+        sistema = SystemMessage(PROMPT_REVISORE)
+        coppia = HumanMessage(f"Domanda dell'utente:\n{_ultima_domanda(stato['messages'])}\n\n"
+                              f"Risposta proposta:\n{_testo(_ultimo_ai(stato['messages']))}")
+        coerente, motivo = None, ""
+        try:
+            decisione = await revisore_strutturato.ainvoke([sistema, coppia])
+            if isinstance(decisione, DecisioneRevisore):
+                coerente, motivo = decisione.coerente, decisione.motivo
+            else:
+                log("revisore", "output strutturato non valido, secondo tentativo in testo semplice")
+        except Exception as e:
+            log("revisore", f"output strutturato fallito ({str(e)[:200]}), secondo tentativo in testo semplice")
+
+        if coerente is None:
+            # Secondo tentativo: una sola parola, letta dal codice
+            domanda = HumanMessage(f"{coppia.content}\n\nRispondi con una sola parola: sì se la risposta copre "
+                                   "tutte le parti della domanda e resta in tema, no altrimenti.")
+            try:
+                coerente = _si_no_dal_testo(_testo(await revisore_llm.ainvoke([sistema, domanda])))
+            except Exception as e:
+                log("revisore", f"secondo tentativo fallito ({str(e)[:200]}), bozza approvata")
+                return {}
+            if coerente is None:
+                log("revisore", "secondo tentativo senza sì/no, bozza approvata")
+                return {}
+            motivo = "la risposta non copre tutte le parti della domanda o devia dal tema"
+
+        log("revisore", f"coerente={coerente} motivo={motivo}")
+        if coerente:
+            return {}
+        indicazione = HumanMessage(f"Revisione: {motivo}. Riscrivi la risposta completa per l'utente.",
+                                   name="revisore")
+        return {"messages": [indicazione], "revisioni": stato.get("revisioni", 0) + 1}
 
     async def nodo_pulizia(stato: State) -> dict:
         # Risposta finale e rimozione dei messaggi del revisore e delle bozze rifiutate
