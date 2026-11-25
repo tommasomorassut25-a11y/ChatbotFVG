@@ -43,6 +43,8 @@ qdrant_storage/
 pgdata/
 # Contatore locale delle richieste meteo (SQLite) del server MCP
 dati/
+# Eccezione: le fixture dei test del server MCP vanno versionate
+!mcp_server/tests/dati/
 
 # --- IDE / OS ---
 .vscode/
