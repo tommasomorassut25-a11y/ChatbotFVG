@@ -3,7 +3,7 @@ from mcp_server.impostazioni import ImpostazioniServer
 
 VARIABILI = [
     "OPENMETEO_GEOCODING_URL", "OPENMETEO_FORECAST_URL", "OPENMETEO_TIMEOUT_S", "REGIONE",
-    "METEO_ORIZZONTE_GIORNI", "METEO_LIMITE_GIORNALIERO", "METEO_CONTATORE", "RICERCA_FINTA",
+    "METEO_ORIZZONTE_GIORNI", "METEO_LIMITE_GIORNALIERO", "METEO_CONTATORE", "RICERCA_FINTA", "FUSO_ORARIO",
 ]
 
 
@@ -19,6 +19,7 @@ def test_default(monkeypatch):
     assert (i.orizzonte_giorni, i.limite_giornaliero) == (7, 1000)
     assert i.percorso_contatore == "dati/meteo_richieste.sqlite"
     assert i.ricerca_finta is True
+    assert i.fuso_orario == "Europe/Rome"
 
 
 def test_da_ambiente(monkeypatch):
@@ -26,5 +27,7 @@ def test_da_ambiente(monkeypatch):
     monkeypatch.setenv("OPENMETEO_TIMEOUT_S", "2.5")
     monkeypatch.setenv("METEO_ORIZZONTE_GIORNI", "3")
     monkeypatch.setenv("RICERCA_FINTA", "0")
+    monkeypatch.setenv("FUSO_ORARIO", "Europe/London")
     i = ImpostazioniServer.da_ambiente()
     assert (i.timeout_s, i.orizzonte_giorni, i.ricerca_finta) == (2.5, 3, False)
+    assert i.fuso_orario == "Europe/London"

@@ -24,6 +24,7 @@ class ImpostazioniServer:
     limite_giornaliero: int = 1000  # richieste massime al giorno verso Open-Meteo
     percorso_contatore: str = "dati/meteo_richieste.sqlite"  # file SQLite del contatore
     ricerca_finta: bool = True  # True = cerca_luoghi usa i passaggi finti
+    fuso_orario: str = "Europe/Rome"  # fuso con cui si calcola "oggi" (nomi IANA)
 
     @classmethod
     def da_ambiente(cls) -> "ImpostazioniServer":
@@ -39,4 +40,5 @@ class ImpostazioniServer:
             limite_giornaliero=int(env("METEO_LIMITE_GIORNALIERO", str(d.limite_giornaliero))),
             percorso_contatore=env("METEO_CONTATORE", d.percorso_contatore),
             ricerca_finta=_booleano(env("RICERCA_FINTA", "1")),
+            fuso_orario=env("FUSO_ORARIO", d.fuso_orario),
         )
