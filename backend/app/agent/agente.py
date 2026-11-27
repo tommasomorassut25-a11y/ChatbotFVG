@@ -4,6 +4,7 @@ import asyncio
 from datetime import date, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import httpx
 import openai
 from langchain_core.messages import AIMessage, HumanMessage
 
@@ -53,18 +54,20 @@ def _converti(messaggi) -> list:
 
 async def _esegui(messaggi: list, riassunto: str, messaggi_riassunti: int, impostazioni: Impostazioni,
                   llm_factory, caricatore_strumenti) -> dict:
-    # Carica gli strumenti, costruisce il grafo con quattro LLM e lo esegue sulla domanda
+    # Carica gli strumenti, costruisce il grafo con quattro LLM e lo esegue sulla domanda.
+    # Un solo client HTTP per domanda, creato in questo event loop e chiuso alla fine (vedi llm.py).
     strumenti = await caricatore_strumenti(impostazioni.mcp_server_url)
-    grafo = build_graph(
-        llm_factory(impostazioni),  # modello principale
-        llm_factory(impostazioni, temperatura=0),  # router
-        llm_factory(impostazioni, temperatura=0),  # revisore
-        llm_factory(impostazioni),  # riassunto
-        strumenti,
-        impostazioni,
-    )
-    return await grafo.ainvoke({"messages": messaggi, "oggi": _oggi().isoformat(), "riassunto": riassunto,
-                                "messaggi_riassunti": messaggi_riassunti})
+    async with httpx.AsyncClient(timeout=impostazioni.llm_timeout_s) as client:
+        grafo = build_graph(
+            llm_factory(impostazioni, http_async_client=client),  # modello principale
+            llm_factory(impostazioni, temperatura=0, http_async_client=client),  # router
+            llm_factory(impostazioni, temperatura=0, http_async_client=client),  # revisore
+            llm_factory(impostazioni, http_async_client=client),  # riassunto
+            strumenti,
+            impostazioni,
+        )
+        return await grafo.ainvoke({"messages": messaggi, "oggi": _oggi().isoformat(), "riassunto": riassunto,
+                                    "messaggi_riassunti": messaggi_riassunti})
 
 
 def rispondi(messaggi: list[dict], riassunto: str | None = None, messaggi_riassunti: int = 0, *,

@@ -21,7 +21,7 @@ class Fabbrica:
         self.principale = ModelloFinto(risposte)
         self.router = ModelloFinto([DecisioneRouter(motivo="ok", argomento="luoghi")] * 5)
 
-    def __call__(self, impostazioni, temperatura=None, max_tokens=8192):
+    def __call__(self, impostazioni, temperatura=None, max_tokens=8192, http_async_client=None):
         # temperatura 0 = router o revisore; altrimenti modello principale (o riassunto)
         return self.router if temperatura == 0 else self.principale
 
