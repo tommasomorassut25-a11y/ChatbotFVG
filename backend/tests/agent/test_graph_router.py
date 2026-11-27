@@ -95,3 +95,12 @@ def test_entrambi_falliti_modello_con_regola(secondo, strumenti_finti):
     assert stato["risposta"] == "Posso aiutarti solo con il FVG."
     assert stato["argomento"] == ""
     assert FRASE_FUORI_AMBITO in llm.chiamate[0][0].content
+
+
+def test_prompt_router_conversazione_in_corso(strumenti_finti):
+    # Il router sa che una domanda sulla conversazione di viaggio in corso non è "fuori"
+    router = ModelloFinto([DecisioneRouter(motivo="ok", argomento="itinerario")])
+    esegui(router, ModelloFinto([AIMessage("Vai a Grado.")]), [HumanMessage("Ricordami dove vado")],
+           strumenti_finti.lista)
+    testo = "\n".join(str(m.content) for m in router.chiamate[0])
+    assert "conversazione di viaggio in corso non è 'fuori'" in testo

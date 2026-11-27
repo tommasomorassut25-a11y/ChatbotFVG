@@ -128,6 +128,7 @@ def _prompt_router(ambito: dict, riassunto: str) -> str:
         f"Classifica l'ultimo messaggio dell'utente per un assistente con questo ambito: {ambito['descrizione']}\n"
         "Argomenti ammessi:\n" + "\n".join(f"- {p}: {s}" for p, s in ambito["significati"].items()) + "\n"
         "Usa 'fuori' solo se la richiesta è chiaramente fuori ambito; nel dubbio scegli un argomento di viaggio. "
+        "Una domanda che si riferisce alla conversazione di viaggio in corso non è 'fuori'. "
         "Non decidere se una località è in Friuli Venezia Giulia e non scegliere strumenti.\n"
         f"Esempi in ambito: {' | '.join(ambito['esempi_in_ambito'])}\n"
         f"Esempi fuori ambito (fuori): {' | '.join(ambito['esempi_fuori_ambito'])}"

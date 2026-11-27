@@ -68,3 +68,16 @@ def test_frase_fuori_ambito():
     # Seconda difesa oltre al router: il modello non risponde nel merito fuori ambito
     assert "Friuli Venezia Giulia" in prompts.FRASE_FUORI_AMBITO
     assert "non rispondere nel merito" in prompts.FRASE_FUORI_AMBITO
+
+
+def test_frase_fonti_con_esempio():
+    # Il modello deve citare località e sezione, non il nome dello strumento (emerso nelle prove reali)
+    assert "(fonte: Grado, Da vedere)" in prompts.FRASE_FONTI
+    assert "non il nome dello strumento" in prompts.FRASE_FONTI
+
+
+def test_ambito_domande_sulla_conversazione():
+    # Le richieste di ricordare la conversazione di viaggio sono in ambito (emerso nelle prove reali)
+    a = carica_ambito()
+    assert "ricordare" in a["significati"]["itinerario"]
+    assert "Ricordami dove vado sabato e che tempo farà." in a["esempi_in_ambito"]

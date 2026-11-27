@@ -12,6 +12,7 @@ esempi_in_ambito = [
     "Quanti km ci sono tra Udine e Trieste?",
     "Ciao, mi aiuti a organizzare un weekend in Carnia?",
     "E domenica invece?",
+    "Ricordami dove vado sabato e che tempo farà.",
 ]
 
 esempi_fuori_ambito = [
@@ -27,6 +28,6 @@ rifiuto = "Posso aiutarti con il meteo e i viaggi in Friuli Venezia Giulia: luog
 [significati]
 meteo = "previsioni del tempo per una località del Friuli Venezia Giulia"
 luoghi = "cosa vedere, cosa fare, dove mangiare in una località del Friuli Venezia Giulia"
-itinerario = "organizzare il viaggio, come arrivare, saluti e seguiti brevi della conversazione (es. 'e domani?')"
+itinerario = "organizzare il viaggio, come arrivare, saluti, seguiti brevi della conversazione (es. 'e domani?') e richieste di ricordare quanto detto prima sul viaggio"
 distanze = "distanza in km tra località del Friuli Venezia Giulia"
 fuori = "richiesta che non riguarda viaggi, luoghi, meteo o distanze in Friuli Venezia Giulia"
