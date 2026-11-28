@@ -10,3 +10,10 @@ langchain-openai==1.7.2
 
 # Client MCP lato agente: scopre gli strumenti del server MCP e li trasforma in tool LangChain
 langchain-mcp-adapters==0.3.2
+
+# Importate direttamente dall'agente (client HTTP per domanda, errori di LM Studio). Arrivano già con
+# langchain-openai: fissate alle stesse versioni per non dipendere da una dipendenza indiretta.
+httpx==0.28.1
+openai==3.58.0
+# pydantic (schemi di router e revisore) arriva con langchain e FastAPI: non fissato qui per non
+# entrare in conflitto con la versione scelta dal backend.

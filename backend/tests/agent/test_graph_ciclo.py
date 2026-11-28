@@ -100,3 +100,33 @@ def test_senza_strumenti():
     assert isinstance(sistema, SystemMessage) and FRASE_SENZA_STRUMENTI in sistema.content
     assert llm.strumenti is None
     assert stato["risposta"] == "Il servizio non è disponibile."
+
+
+def test_eccezione_dello_strumento(strumenti_finti):
+    # Errore di trasporto (es. server MCP caduto a metà turno): esito "eccezione", non argomento_non_valido
+    strumenti_finti.risposte["meteo"] = RuntimeError("connessione chiusa")
+    llm = ModelloFinto([chiede("meteo", {"localita": "Udine", "data": "domani"}),
+                        AIMessage("Il meteo non è disponibile.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert stato["tool_calls"][0]["esito"] == "eccezione"
+    tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
+    assert json.loads(tool_msg[0].content)["errore"] == "eccezione"
+
+
+def test_errore_dello_strumento_mcp_e_argomento(strumenti_finti):
+    # ToolException (risultato isError del server MCP, es. argomenti rifiutati): argomento_non_valido
+    from langchain_core.tools import ToolException
+    strumenti_finti.risposte["meteo"] = ToolException("data non valida")
+    llm = ModelloFinto([chiede("meteo", {"localita": "Udine", "data": "x"}), AIMessage("Data non valida.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert stato["tool_calls"][0]["esito"] == "argomento_non_valido"
+
+
+def test_passaggi_con_citazione_pronta(strumenti_finti):
+    # Ogni passaggio di cerca_luoghi arriva al modello con l'etichetta da citare (località, sezione)
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "cosa vedere"}), AIMessage("Il Tempietto.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
+    passaggio = json.loads(tool_msg[0].content)["risultati"][0]
+    assert passaggio["cita_come"] == "Cividale del Friuli, Da vedere"
+    assert "cita_come" not in stato["risultati_cerca"][0]["risultati"][0]  # le fonti restano quelle originali

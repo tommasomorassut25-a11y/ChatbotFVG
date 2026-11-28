@@ -64,3 +64,22 @@ def test_carica_env_non_sovrascrive(tmp_path, monkeypatch):
 def test_carica_env_file_assente(tmp_path):
     # File assente: nessun effetto e nessun errore
     carica_env(str(tmp_path / "manca.env"))
+
+
+def test_fuso_orario():
+    # FUSO_ORARIO come nel server MCP: default Europe/Rome
+    assert carica_impostazioni({"LLM_MODEL": "m"}).fuso_orario == "Europe/Rome"
+    assert carica_impostazioni({"LLM_MODEL": "m", "FUSO_ORARIO": "UTC"}).fuso_orario == "UTC"
+
+
+def test_carica_env_commento_in_riga(tmp_path, monkeypatch):
+    # "CHIAVE=valore # commento": il commento non entra nel valore; tra virgolette resta
+    f = tmp_path / ".env"
+    f.write_text('C_PROVA_AGENTE=1 # acceso\nD_PROVA_AGENTE="a # b"\n', encoding="utf-8")
+    monkeypatch.delenv("C_PROVA_AGENTE", raising=False)
+    monkeypatch.delenv("D_PROVA_AGENTE", raising=False)
+    carica_env(str(f))
+    assert os.environ["C_PROVA_AGENTE"] == "1"
+    assert os.environ["D_PROVA_AGENTE"] == "a # b"
+    monkeypatch.delenv("C_PROVA_AGENTE")
+    monkeypatch.delenv("D_PROVA_AGENTE")

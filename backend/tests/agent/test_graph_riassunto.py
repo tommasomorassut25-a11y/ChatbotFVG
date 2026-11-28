@@ -2,6 +2,9 @@
 import asyncio
 from datetime import date
 
+import httpx
+import openai
+import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from app.agent.config import carica_impostazioni
@@ -103,3 +106,10 @@ def test_riassunto_disattivo():
     riassunto_llm = ModelloFinto([])
     esegui(conversazione(9), riassunto_llm, imp=impostazioni(RIASSUNTO_ATTIVO="0"))
     assert riassunto_llm.chiamate == []
+
+
+def test_riassunto_lm_studio_giu_rilancia():
+    # Timeout nel riassunto: errore subito, senza proseguire con router e modello
+    errore = openai.APITimeoutError(request=httpx.Request("POST", "http://x"))
+    with pytest.raises(openai.APITimeoutError):
+        esegui(conversazione(5), ModelloFinto([errore]))

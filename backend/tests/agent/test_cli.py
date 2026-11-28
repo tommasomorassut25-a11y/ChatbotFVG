@@ -87,3 +87,17 @@ def test_riga_vuota_ignorata_e_fine_input():
             raise EOFError
     main(input_fn=input_fn, output_fn=lambda *a: None, rispondi_fn=rispondi_fn)
     assert rispondi_fn.chiamate == []
+
+
+def test_mostra_server_mcp(monkeypatch):
+    # All'avvio la CLI mostra il server MCP usato
+    monkeypatch.setenv("MCP_SERVER_URL", "http://localhost:8001/mcp")
+    testo = esegui(["esci"], RispondiFinto([]))
+    assert "Server MCP: http://localhost:8001/mcp" in testo
+
+
+def test_avviso_server_mcp_di_docker(monkeypatch):
+    # Indirizzo del compose (mcp_server) usato in locale: avviso con il valore da usare
+    monkeypatch.setenv("MCP_SERVER_URL", "http://mcp_server:8001/mcp")
+    testo = esegui(["esci"], RispondiFinto([]))
+    assert "$env:MCP_SERVER_URL" in testo and "http://localhost:8001/mcp" in testo

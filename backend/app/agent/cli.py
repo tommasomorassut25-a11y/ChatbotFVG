@@ -1,5 +1,6 @@
 # Interfaccia di prova da terminale per l'agente. Cronologia e riassunto solo in memoria (niente su disco).
 # Avvio (PowerShell, dalla cartella backend/, con il server MCP già avviato): ..\venv\Scripts\python.exe -m app.agent.cli
+import os
 import sys
 from pathlib import Path
 
@@ -8,6 +9,8 @@ from app.agent.config import carica_env
 
 # Radice del repository (backend/app/agent/cli.py → tre livelli sopra)
 RADICE = Path(__file__).resolve().parents[3]
+# Indirizzo del server MCP avviato in locale (default di MCP_SERVER_URL in config.py)
+MCP_LOCALE = "http://localhost:8001/mcp"
 
 
 def _stampa_dettagli(risposta: dict, output_fn) -> None:
@@ -22,12 +25,22 @@ def _stampa_dettagli(risposta: dict, output_fn) -> None:
             output_fn(f"- {t['nome']} → {t['esito']} ({t['durata_ms']} ms)")
 
 
+def _mostra_server_mcp(output_fn) -> None:
+    # Server MCP usato; con l'indirizzo del compose (mcp_server) in locale gli strumenti non si caricano
+    url = (os.environ.get("MCP_SERVER_URL") or "").strip() or MCP_LOCALE
+    output_fn(f"Server MCP: {url}")
+    if "//mcp_server" in url:
+        output_fn(f"Attenzione: 'mcp_server' si risolve solo dentro Docker Compose. In locale impostare "
+                  f'$env:MCP_SERVER_URL = "{MCP_LOCALE}" prima di avviare la CLI.')
+
+
 def main(input_fn=input, output_fn=print, rispondi_fn=rispondi) -> None:
     # Ciclo "Tu:" / "Assistente:" fino a "esci" o alla fine dell'input
     carica_env(".env")  # .env nella cartella corrente
     carica_env(str(RADICE / ".env"))  # .env nella radice del repository (non sovrascrive)
     messaggi, riassunto, messaggi_riassunti = [], None, 0
     output_fn("Assistente di viaggio FVG — scrivi 'esci' per terminare.")
+    _mostra_server_mcp(output_fn)
     while True:
         try:
             domanda = input_fn("Tu: ").strip()

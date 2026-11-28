@@ -7,10 +7,12 @@ import time
 from datetime import date
 from typing import Annotated, Literal, TypedDict
 
+import openai
 from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, SystemMessage, ToolMessage
+from langchain_core.tools import ToolException
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.config import Impostazioni
 from app.agent.prompts import carica_ambito, costruisci_system_prompt, prompt_riassunto
@@ -18,6 +20,11 @@ from app.agent.uscita import analizza_risultato, esito, voce_tool_call
 
 # Codice d'errore per strumenti sconosciuti o argomenti non validi (come nel server MCP)
 ARGOMENTO_NON_VALIDO = "argomento_non_valido"
+# Codice per le eccezioni durante l'esecuzione di uno strumento (es. server MCP caduto), spec §6.2
+ECCEZIONE_STRUMENTO = "eccezione"
+# Server del modello giù o lento: nessun secondo tentativo nei nodi ausiliari, l'errore va a rispondi()
+# (il secondo tentativo serve per un output malformato, non per un server che non risponde)
+ERRORI_SERVER_MODELLO = (openai.APITimeoutError, openai.APIConnectionError)
 
 # Testi fissi costruiti dal codice (nessuna nuova chiamata al modello, quindi nessun dato inventato)
 TESTO_LIMITE = ("Ho raggiunto il limite di {max} passaggi con gli strumenti per questa domanda. "
@@ -87,6 +94,18 @@ def _testo(messaggio) -> str:
 def _errore_argomenti(messaggio: str) -> dict:
     # Risultato d'errore per strumento sconosciuto o argomenti non validi
     return {"errore": ARGOMENTO_NON_VALIDO, "messaggio": messaggio}
+
+
+def _con_citazioni(risultato: dict) -> dict:
+    # Copia del risultato di cerca_luoghi per il modello: ogni passaggio con l'etichetta da citare
+    # ("Località, Sezione"), così il modello cita il documento e non il nome dello strumento.
+    # Le fonti per l'utente restano costruite dal risultato originale (uscita.raccogli_fonti).
+    passaggi = risultato.get("risultati")
+    if not isinstance(passaggi, list):
+        return risultato
+    con_etichetta = [{**p, "cita_come": f"{p['localita']}, {p['sezione']}"}
+                     if isinstance(p, dict) and p.get("localita") and p.get("sezione") else p for p in passaggi]
+    return {**risultato, "risultati": con_etichetta}
 
 
 def _trascrizione_completa(messaggi: list) -> str:
@@ -202,6 +221,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         sistema = SystemMessage(prompt_riassunto(oggi, impostazioni.riassunto_max_parole))
         try:
             nuovo = _testo(await riassunto_llm.ainvoke([sistema, richiesta]))
+        except ERRORI_SERVER_MODELLO:
+            raise
         except Exception as e:
             log("riassunto", f"errore, si usa la cronologia intera: {str(e)[:200]}")
             return iniziali
@@ -225,6 +246,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
                 log("router", f"argomento={decisione.argomento} motivo={decisione.motivo}")
                 return {"argomento": decisione.argomento, "motivo": decisione.motivo}
             log("router", "output strutturato non valido, secondo tentativo in testo semplice")
+        except ERRORI_SERVER_MODELLO:
+            raise
         except Exception as e:
             log("router", f"output strutturato fallito ({str(e)[:200]}), secondo tentativo in testo semplice")
 
@@ -234,6 +257,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         )
         try:
             argomento = _argomento_dal_testo(_testo(await router_llm.ainvoke([sistema, richiesta])), ambito)
+        except ERRORI_SERVER_MODELLO:
+            raise
         except Exception as e:
             log("router", f"secondo tentativo fallito ({str(e)[:200]}), si prosegue con la regola nel prompt")
             return {"argomento": "", "motivo": "router non disponibile"}
@@ -267,14 +292,19 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
             else:
                 try:
                     risultato = analizza_risultato(await strumento.ainvoke(argomenti))
-                except Exception as e:  # argomenti mancanti o non validi, errori del trasporto
+                except (ValidationError, ToolException) as e:  # argomenti mancanti o rifiutati dal server MCP
                     risultato = _errore_argomenti(f"Chiamata a {nome} non valida: {str(e)[:300]}")
+                except Exception as e:  # errori del trasporto (es. server MCP caduto a metà turno)
+                    risultato = {"errore": ECCEZIONE_STRUMENTO,
+                                 "messaggio": f"Errore durante l'esecuzione di {nome}: servizio non disponibile "
+                                              f"({type(e).__name__}). Non riprovare con altri argomenti."}
             durata = int((time.monotonic() - inizio) * 1000)
             voci.append(voce_tool_call(nome, argomenti, risultato, durata))
             if nome == "cerca_luoghi" and esito(risultato) == "ok":
                 cerca.append(risultato)
             log("strumenti", f"nome={nome} esito={esito(risultato)} durata_ms={durata}")
-            nuovi.append(ToolMessage(content=json.dumps(risultato, ensure_ascii=False),
+            per_modello = _con_citazioni(risultato) if nome == "cerca_luoghi" else risultato
+            nuovi.append(ToolMessage(content=json.dumps(per_modello, ensure_ascii=False),
                                      tool_call_id=chiamata["id"], name=nome))
         return {"messages": nuovi, "tool_calls": voci, "risultati_cerca": cerca,
                 "steps": stato.get("steps", 0) + 1}
@@ -302,6 +332,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
                 coerente, motivo = decisione.coerente, decisione.motivo
             else:
                 log("revisore", "output strutturato non valido, secondo tentativo in testo semplice")
+        except ERRORI_SERVER_MODELLO:
+            raise
         except Exception as e:
             log("revisore", f"output strutturato fallito ({str(e)[:200]}), secondo tentativo in testo semplice")
 
@@ -311,6 +343,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
                                    "tutte le parti della domanda e resta in tema, no altrimenti.")
             try:
                 coerente = _si_no_dal_testo(_testo(await revisore_llm.ainvoke([sistema, domanda])))
+            except ERRORI_SERVER_MODELLO:
+                raise
             except Exception as e:
                 log("revisore", f"secondo tentativo fallito ({str(e)[:200]}), bozza approvata")
                 return {}
@@ -339,6 +373,11 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         aggiornamento = {"messages": [RemoveMessage(id=m.id) for m in da_togliere if m.id]}
         if not stato.get("risposta"):
             testo = _testo(_ultimo_ai(messaggi))
+            bozze = [_testo(m) for m in da_togliere if isinstance(m, AIMessage) and _testo(m)]
+            if not testo and bozze:
+                # riscrittura vuota dopo il revisore: meglio la bozza rifiutata che nessuna risposta
+                log("grafo", "riscrittura vuota, si consegna la bozza precedente")
+                testo = bozze[-1]
             if not testo:
                 log("grafo", "risposta vuota del modello")
             aggiornamento["risposta"] = testo or TESTO_RISPOSTA_VUOTA

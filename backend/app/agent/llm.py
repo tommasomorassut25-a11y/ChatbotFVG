@@ -9,7 +9,8 @@ def build_llm(impostazioni: Impostazioni, temperatura: float | None = None, max_
               http_async_client: httpx.AsyncClient | None = None) -> ChatOpenAI:
     # ChatOpenAI verso LLM_BASE_URL; max_tokens alto perché il modello ragiona prima di rispondere
     # (con pochi token la risposta finale può restare vuota). temperatura=None → LLM_TEMPERATURE.
-    # http_async_client: client della domanda in corso (rispondi lo crea e lo chiude); None → uno nuovo.
+    # http_async_client: client della domanda in corso (rispondi lo crea e lo chiude). None → uno nuovo che
+    # nessuno chiude: va bene solo per usi brevi (test, prove a mano); il backend passa sempre da rispondi().
     return ChatOpenAI(
         base_url=impostazioni.llm_base_url,
         api_key=impostazioni.llm_api_key,

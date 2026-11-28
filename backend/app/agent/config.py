@@ -21,6 +21,7 @@ class Impostazioni:
     messaggi_recenti: int  # messaggi recenti tenuti per intero dopo il riassunto
     riassunto_max_parole: int  # lunghezza massima del riassunto
     max_revisioni: int  # riscritture massime chieste dal revisore
+    fuso_orario: str = "Europe/Rome"  # fuso con cui si calcola "oggi" (stessa variabile del server MCP)
 
 
 def _testo(env: Mapping[str, str], nome: str, default: str) -> str:
@@ -94,6 +95,7 @@ def carica_impostazioni(env: Mapping[str, str] | None = None) -> Impostazioni:
         messaggi_recenti=recenti,
         riassunto_max_parole=_intero(env, "RIASSUNTO_MAX_PAROLE", 120),
         max_revisioni=_intero(env, "MAX_REVISIONI", 1, minimo=0),
+        fuso_orario=_testo(env, "FUSO_ORARIO", "Europe/Rome"),
     )
 
 
@@ -107,6 +109,10 @@ def carica_env(percorso: str = ".env") -> None:
             if not riga or riga.startswith("#") or "=" not in riga:
                 continue  # righe vuote, commenti o senza "="
             chiave, _, valore = riga.partition("=")
-            chiave, valore = chiave.strip(), valore.strip().strip('"').strip("'")
+            chiave, valore = chiave.strip(), valore.strip()
+            if valore[:1] in ('"', "'"):
+                valore = valore[1:].split(valore[0], 1)[0]  # tra virgolette: tutto fino alla chiusura
+            else:
+                valore = valore.split(" #", 1)[0].strip()  # commento in riga: "CHIAVE=valore # commento"
             if chiave and chiave not in os.environ:
                 os.environ[chiave] = valore

@@ -1,6 +1,8 @@
 # Test del revisore: coerenza della risposta con la domanda, riscrittura limitata, secondo tentativo.
 import asyncio
 
+import httpx
+import openai
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
@@ -103,3 +105,23 @@ def test_limite_e_risposta_vuota_saltano_revisore(strumenti_finti):
     revisore = ModelloFinto([])
     esegui(ModelloFinto([AIMessage("")]), revisore, strumenti_finti.lista)
     assert revisore.chiamate == []
+
+
+@pytest.mark.parametrize("errore", [
+    openai.APITimeoutError(request=httpx.Request("POST", "http://x")),
+    openai.APIConnectionError(request=httpx.Request("POST", "http://x")),
+])
+def test_revisore_lm_studio_giu_rilancia(errore, strumenti_finti):
+    # Server del modello giù o lento: nessun secondo tentativo del revisore
+    revisore = ModelloFinto([errore, AIMessage("sì")])
+    with pytest.raises(type(errore)):
+        esegui(ModelloFinto([AIMessage("Bozza 1")]), revisore, strumenti_finti.lista)
+    assert len(revisore.chiamate) == 1
+
+
+def test_riscrittura_vuota_tiene_la_bozza(strumenti_finti):
+    # Revisore rifiuta e la riscrittura esce vuota: all'utente arriva la bozza, non il testo di risposta vuota
+    revisore = ModelloFinto([DecisioneRevisore(motivo="manca cosa vedere", coerente=False)])
+    llm = ModelloFinto([AIMessage("Bozza 1"), AIMessage("")])
+    stato = esegui(llm, revisore, strumenti_finti.lista)
+    assert stato["risposta"] == "Bozza 1"

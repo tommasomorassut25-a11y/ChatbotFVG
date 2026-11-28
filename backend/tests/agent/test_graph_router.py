@@ -1,6 +1,8 @@
 # Test del router dell'ambito e del rifiuto per le domande fuori ambito.
 import asyncio
 
+import httpx
+import openai
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
@@ -104,3 +106,22 @@ def test_prompt_router_conversazione_in_corso(strumenti_finti):
            strumenti_finti.lista)
     testo = "\n".join(str(m.content) for m in router.chiamate[0])
     assert "conversazione di viaggio in corso non è 'fuori'" in testo
+
+
+def test_ambito_senza_esempi_fuori_per_localita():
+    # Il router non decide sulla località: nessun esempio "fuori" con un luogo, una località minore in ambito
+    ambito = carica_ambito()
+    assert not any("Roma" in e or "vedere a" in e for e in ambito["esempi_fuori_ambito"])
+    assert any("Sappada" in e for e in ambito["esempi_in_ambito"])
+
+
+@pytest.mark.parametrize("errore", [
+    openai.APITimeoutError(request=httpx.Request("POST", "http://x")),
+    openai.APIConnectionError(request=httpx.Request("POST", "http://x")),
+])
+def test_router_lm_studio_giu_rilancia(errore, strumenti_finti):
+    # Server del modello giù o lento: nessun secondo tentativo, l'errore arriva a rispondi()
+    router = ModelloFinto([errore, AIMessage("luoghi")])
+    with pytest.raises(type(errore)):
+        esegui(router, ModelloFinto([]), [HumanMessage("Ciao")], strumenti_finti.lista)
+    assert len(router.chiamate) == 1

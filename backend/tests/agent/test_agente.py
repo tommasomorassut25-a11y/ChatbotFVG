@@ -93,7 +93,7 @@ def test_http_400(strumenti_finti):
 def test_errore_interno(strumenti_finti):
     # Eccezione inattesa: messaggio generico con il tipo, nessuna eccezione
     r = chiama([{"role": "user", "content": "Ciao"}], Fabbrica([KeyError("boh")]), strumenti_finti.lista)
-    assert r["error"].startswith("Errore interno dell'agente: KeyError")
+    assert r["error"].startswith("Errore interno dell'agente (KeyError)")
 
 
 def test_configurazione_non_valida(strumenti_finti, monkeypatch):
@@ -127,3 +127,60 @@ def test_dentro_un_event_loop(strumenti_finti):
         return chiama([{"role": "user", "content": "Ciao"}], Fabbrica([AIMessage("x")]), strumenti_finti.lista)
     r = asyncio.run(_da_async())
     assert "endpoint def" in r["error"]
+
+
+@pytest.mark.parametrize("riassunto,coperti", [("x", None), ("x", "2"), ("x", -1), ("x", 2.5), (123, 2)])
+def test_riassunto_in_ingresso_non_valido(riassunto, coperti, strumenti_finti):
+    # riassunto/messaggi_riassunti non validi (es. colonna DB nulla): ignorati, cronologia intera, nessuna eccezione
+    fabbrica = Fabbrica([AIMessage("Ok.")])
+    messaggi = [{"role": "user", "content": "vecchia"}, {"role": "assistant", "content": "r"},
+                {"role": "user", "content": "nuova"}]
+    r = chiama(messaggi, fabbrica, strumenti_finti.lista, riassunto=riassunto, messaggi_riassunti=coperti)
+    assert set(r) == CHIAVI and r["error"] is None
+    assert [m.content for m in fabbrica.principale.chiamate[0][1:]] == ["vecchia", "r", "nuova"]
+    assert (r["riassunto"], r["messaggi_riassunti"]) == (None, 0)
+
+
+@pytest.mark.parametrize("errore,testo", [
+    (openai.APITimeoutError(request=httpx.Request("POST", "http://x")), "Timeout del modello"),
+    (openai.APIConnectionError(request=httpx.Request("POST", "http://x")), "LM Studio non raggiungibile"),
+])
+def test_router_lm_studio_giu_errore_subito(errore, testo, strumenti_finti):
+    # Timeout o connessione nel router: errore subito, niente secondo tentativo né modello principale
+    fabbrica = Fabbrica([AIMessage("mai")])
+    fabbrica.router = ModelloFinto([errore, AIMessage("luoghi")])
+    r = chiama([{"role": "user", "content": "Ciao"}], fabbrica, strumenti_finti.lista)
+    assert testo in r["error"]
+    assert len(fabbrica.router.chiamate) == 1
+    assert fabbrica.principale.chiamate == []
+
+
+@pytest.mark.parametrize("codice", [401, 404, 500])
+def test_errore_http_di_lm_studio(codice, strumenti_finti):
+    # Altri errori HTTP (es. modello non caricato): indicazione su LLM_MODEL e GET /v1/models
+    risposta = httpx.Response(codice, request=httpx.Request("POST", "http://x"))
+    fabbrica = Fabbrica([openai.APIStatusError("errore", response=risposta, body=None)])
+    r = chiama([{"role": "user", "content": "Ciao"}], fabbrica, strumenti_finti.lista)
+    assert f"HTTP {codice}" in r["error"] and "LLM_MODEL" in r["error"] and "/v1/models" in r["error"]
+
+
+def test_errore_di_validazione_del_modello_e_interno(strumenti_finti):
+    # ValueError dal modello (es. validazione dell'output): errore interno, non testo grezzo
+    r = chiama([{"role": "user", "content": "Ciao"}], Fabbrica([ValueError("output non valido")]),
+               strumenti_finti.lista)
+    assert r["error"].startswith("Errore interno dell'agente")
+
+
+def test_errore_interno_senza_dettagli(strumenti_finti):
+    # Il dettaglio dell'eccezione (es. URL interni) resta nel log, non nel testo per l'utente
+    r = chiama([{"role": "user", "content": "Ciao"}], Fabbrica([KeyError("http://interno:9999/segreto")]),
+               strumenti_finti.lista)
+    assert "segreto" not in r["content"] and "KeyError" in r["content"]
+
+
+def test_oggi_con_fuso_non_valido():
+    # Fuso inesistente: data locale, nessuna eccezione
+    from datetime import date
+
+    from app.agent.agente import _oggi
+    assert _oggi("Non/Esiste") == date.today()

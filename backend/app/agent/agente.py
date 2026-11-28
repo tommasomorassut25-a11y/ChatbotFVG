@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from app.agent.adattatore_mcp import carica_strumenti
 from app.agent.config import Impostazioni, carica_impostazioni
-from app.agent.graph import build_graph
+from app.agent.graph import build_graph, log
 from app.agent.llm import build_llm
 from app.agent.uscita import raccogli_fonti
 
@@ -19,16 +19,28 @@ ERRORE_CONNESSIONE = "LM Studio non raggiungibile: verificare che il server sia 
 ERRORE_TIMEOUT = "Timeout del modello: LM Studio non ha risposto in tempo (LLM_TIMEOUT_S)."
 ERRORE_400 = ("Richiesta rifiutata dal modello (HTTP 400): verificare il modello caricato "
               "e la Context Length (≥ 16384).")
+ERRORE_HTTP = ("LM Studio ha risposto con HTTP {codice}: verificare che LLM_MODEL corrisponda a un modello "
+               "caricato (GET /v1/models).")
+ERRORE_INTERNO = "Errore interno dell'agente ({tipo}): dettagli nel log del backend."
 ERRORE_EVENT_LOOP = ("rispondi() è stata chiamata dentro un event loop attivo: va chiamata da un endpoint def "
                      "di FastAPI o con run_in_threadpool.")
 
 
-def _oggi() -> date:
-    # Data di oggi in Italia (il container può essere in UTC); senza database dei fusi → data locale
+def _oggi(fuso: str) -> date:
+    # Data di oggi nel fuso FUSO_ORARIO (il container può essere in UTC); fuso sconosciuto → data locale
     try:
-        return datetime.now(ZoneInfo("Europe/Rome")).date()
-    except ZoneInfoNotFoundError:
+        return datetime.now(ZoneInfo(fuso)).date()
+    except (ZoneInfoNotFoundError, ValueError):
+        log("agente", f"FUSO_ORARIO '{fuso}' non trovato, si usa la data locale")
         return date.today()
+
+
+def _normalizza_riassunto(riassunto, messaggi_riassunti) -> tuple[str, int]:
+    # Riassunto in ingresso valido solo se testo non vuoto con un intero > 0 (es. colonna DB nulla → ignorato)
+    if (not isinstance(riassunto, str) or not riassunto.strip() or isinstance(messaggi_riassunti, bool)
+            or not isinstance(messaggi_riassunti, int) or messaggi_riassunti <= 0):
+        return "", 0
+    return riassunto, messaggi_riassunti
 
 
 def _uscita(content: str, riassunto: str | None, messaggi_riassunti: int, error: str | None = None,
@@ -66,7 +78,8 @@ async def _esegui(messaggi: list, riassunto: str, messaggi_riassunti: int, impos
             strumenti,
             impostazioni,
         )
-        return await grafo.ainvoke({"messages": messaggi, "oggi": _oggi().isoformat(), "riassunto": riassunto,
+        return await grafo.ainvoke({"messages": messaggi, "oggi": _oggi(impostazioni.fuso_orario).isoformat(),
+                                    "riassunto": riassunto,
                                     "messaggi_riassunti": messaggi_riassunti})
 
 
@@ -77,13 +90,12 @@ def rispondi(messaggi: list[dict], riassunto: str | None = None, messaggi_riassu
     # messaggi: [{"role": "user"|"assistant", "content": str}, ...], ultimo dell'utente.
     # riassunto + messaggi_riassunti: riassunto già calcolato e numero di messaggi iniziali che copre.
     # Gli argomenti dopo * servono solo ai test.
+    riassunto, messaggi_riassunti = _normalizza_riassunto(riassunto, messaggi_riassunti)
     try:
         convertiti = _converti(messaggi)
         # con un riassunto in ingresso si scartano i messaggi che copre (ne resta almeno l'ultimo)
-        if riassunto and messaggi_riassunti > 0:
+        if messaggi_riassunti:
             convertiti = convertiti[min(messaggi_riassunti, len(convertiti) - 1):]
-        else:
-            riassunto, messaggi_riassunti = "", 0
     except ValueError as e:
         testo = f"Cronologia non valida: {e}."
         return _uscita(testo, riassunto, messaggi_riassunti, error=testo)
@@ -108,10 +120,12 @@ def rispondi(messaggi: list[dict], riassunto: str | None = None, messaggi_riassu
         errore = ERRORE_CONNESSIONE
     except openai.BadRequestError:
         errore = ERRORE_400
-    except ValueError as e:
-        errore = str(e)
+    except openai.APIStatusError as e:  # altri codici HTTP (401, 404, 5xx): di solito modello non caricato
+        errore = ERRORE_HTTP.format(codice=e.status_code)
     except Exception as e:
-        errore = f"Errore interno dell'agente: {type(e).__name__}: {str(e)[:200]}"
+        # dettaglio solo nel log (può contenere URL interni); all'utente il tipo dell'errore
+        log("agente", f"errore interno: {type(e).__name__}: {str(e)[:300]}")
+        errore = ERRORE_INTERNO.format(tipo=type(e).__name__)
     else:
         return _uscita(stato["risposta"], stato.get("riassunto"), stato.get("messaggi_riassunti", 0),
                        sources=raccogli_fonti(stato.get("risultati_cerca", [])),

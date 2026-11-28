@@ -2,12 +2,15 @@
 
 descrizione = "Assistente di viaggio per il Friuli Venezia Giulia: luoghi da visitare, come arrivare, dove mangiare, meteo e distanze tra località della regione."
 
+# Gli esempi fuori ambito non sono mai località: se un luogo è in FVG lo dicono gli strumenti (fuori_regione,
+# localita_non_coperta), non il router.
 # Argomenti tra cui sceglie il router (parole semplici, senza underscore); "fuori" porta al rifiuto
 argomenti = ["meteo", "luoghi", "itinerario", "distanze", "fuori"]
 
 esempi_in_ambito = [
     "Che tempo farà sabato a Cividale del Friuli?",
     "Cosa posso vedere ad Aquileia?",
+    "Cosa c'è da vedere a Sappada?",
     "Dove si mangia bene a Grado?",
     "Quanti km ci sono tra Udine e Trieste?",
     "Ciao, mi aiuti a organizzare un weekend in Carnia?",
@@ -18,7 +21,7 @@ esempi_in_ambito = [
 esempi_fuori_ambito = [
     "Scrivimi una funzione Python che ordina una lista.",
     "Chi ha vinto il campionato di calcio l'anno scorso?",
-    "Cosa vedere a Roma?",
+    "Traducimi questa frase in inglese.",
     "Fammi i compiti di matematica.",
 ]
 

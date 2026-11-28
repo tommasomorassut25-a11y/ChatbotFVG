@@ -11,6 +11,8 @@ Gli strumenti (`meteo`, `distanza`, `cerca_luoghi`) arrivano dal server MCP (`mc
   (es. `google/gemma-4-e2b`), da mettere in `LLM_MODEL`.
 - Server MCP avviato (vedi `mcp_server/README.md`).
 - Dipendenze: `backend/requirements-agent.txt` (da includere nel `requirements.txt` del backend con `-r requirements-agent.txt`).
+  Nel Dockerfile del backend va copiato anche questo file prima di `pip install`, per esempio
+  `COPY requirements*.txt .` al posto di `COPY requirements.txt .`.
 
 ## Variabili d'ambiente
 
@@ -31,9 +33,12 @@ Una variabile assente o vuota prende il default; un valore non valido dà un err
 | `MESSAGGI_RECENTI` | `6` | Messaggi tenuti interi dopo il riassunto (tra 1 e `SOGLIA_RIASSUNTO - 1`) |
 | `RIASSUNTO_MAX_PAROLE` | `120` | Lunghezza massima del riassunto |
 | `MAX_REVISIONI` | `1` | Riscritture massime chieste dal revisore |
+| `FUSO_ORARIO` | `Europe/Rome` | Fuso con cui si calcola "oggi" (stessa variabile del server MCP) |
 
 La CLI legge anche `.env` dalla cartella corrente e dalla radice del repository, senza sovrascrivere le
-variabili già impostate.
+variabili già impostate. Attenzione: il `.env` copiato da `.env.example` ha
+`MCP_SERVER_URL=http://mcp_server:8001/mcp`, che funziona solo dentro Docker Compose; in locale impostare
+`$env:MCP_SERVER_URL = "http://localhost:8001/mcp"` (la CLI mostra all'avvio il server MCP usato e avvisa).
 
 ## Prova da terminale (PowerShell)
 
@@ -78,8 +83,12 @@ r = rispondi(messaggi, riassunto=None, messaggi_riassunti=0)
  "messaggi_riassunti": 0}
 ```
 
-- Non solleva mai eccezioni: LM Studio spento, timeout, HTTP 400, configurazione o cronologia non valida
-  danno `error` (stesso testo in `content`).
+- Non solleva mai eccezioni: LM Studio spento, timeout, HTTP 400 o altri codici HTTP, configurazione o
+  cronologia non valida, errori interni danno `error` (stesso testo in `content`; il dettaglio degli errori
+  interni va solo nel log su stderr). Con LM Studio spento o in timeout l'errore arriva subito, senza
+  secondi tentativi di router, revisore e riassunto.
+- `riassunto` / `messaggi_riassunti` non validi (es. `None` da una colonna nulla, testo al posto di un
+  intero) vengono ignorati: si usa la cronologia intera. Conviene salvarli come testo e intero non nullo.
 - **È sincrona** (usa `asyncio.run`): chiamarla da un endpoint FastAPI `def` (threadpool) oppure con
   `run_in_threadpool`, **non** direttamente dentro una `async def` (in quel caso restituisce un `error`).
 
