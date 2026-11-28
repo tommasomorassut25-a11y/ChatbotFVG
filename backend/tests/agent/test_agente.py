@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.agent.agente import rispondi
 from app.agent.config import carica_impostazioni
-from app.agent.graph import DecisioneRouter
+from app.agent.graph import TESTO_SERVIZI_NON_DISPONIBILI, DecisioneRouter
 from tests.agent.conftest import ModelloFinto
 
 IMPOSTAZIONI = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "0", "RIASSUNTO_ATTIVO": "0"})
@@ -105,9 +105,23 @@ def test_configurazione_non_valida(strumenti_finti, monkeypatch):
 
 
 def test_mcp_non_disponibile():
-    # Nessuno strumento caricato: risposta prodotta comunque, nessuno strumento usato
-    r = chiama([{"role": "user", "content": "Ciao"}], Fabbrica([AIMessage("Servizi non disponibili.")]), [])
-    assert (r["content"], r["tool_calls"], r["error"]) == ("Servizi non disponibili.", [], None)
+    # Nessuno strumento caricato e domanda sui luoghi: testo fisso, modello mai chiamato, nessun errore
+    fabbrica = Fabbrica([])
+    r = chiama([{"role": "user", "content": "Cosa vedere a Cividale?"}], fabbrica, [])
+    assert set(r) == CHIAVI
+    assert (r["content"], r["tool_calls"], r["sources"], r["error"]) == (TESTO_SERVIZI_NON_DISPONIBILI, [], [], None)
+    assert fabbrica.principale.chiamate == []
+
+
+def test_mcp_non_disponibile_con_riassunto():
+    # Cronologia lunga senza strumenti: il riassunto avviene prima del router e torna anche con il testo fisso
+    imp = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "0", "RIASSUNTO_ATTIVO": "1",
+                               "SOGLIA_RIASSUNTO": "4", "MESSAGGI_RECENTI": "2"})
+    fabbrica = Fabbrica([AIMessage("Viaggio a Grado sabato.")])  # unica chiamata: il riassunto
+    messaggi = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"} for i in range(5)]
+    r = rispondi(messaggi, impostazioni=imp, llm_factory=fabbrica, caricatore_strumenti=caricatore([]))
+    assert r["content"] == TESTO_SERVIZI_NON_DISPONIBILI and r["error"] is None
+    assert r["messaggi_riassunti"] > 0 and r["riassunto"] == "Viaggio a Grado sabato."
 
 
 @pytest.mark.parametrize("messaggi", [

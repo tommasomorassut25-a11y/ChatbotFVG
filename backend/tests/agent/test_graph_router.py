@@ -7,8 +7,8 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
 from app.agent.config import carica_impostazioni
-from app.agent.graph import DecisioneRouter, build_graph
-from app.agent.prompts import FRASE_FUORI_AMBITO, carica_ambito
+from app.agent.graph import TESTO_SERVIZI_NON_DISPONIBILI, DecisioneRouter, build_graph
+from app.agent.prompts import FRASE_FUORI_AMBITO, FRASE_SENZA_STRUMENTI, carica_ambito
 from tests.agent.conftest import ModelloFinto
 
 IMPOSTAZIONI = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "0", "RIASSUNTO_ATTIVO": "0"})
@@ -125,3 +125,40 @@ def test_router_lm_studio_giu_rilancia(errore, strumenti_finti):
     with pytest.raises(type(errore)):
         esegui(router, ModelloFinto([]), [HumanMessage("Ciao")], strumenti_finti.lista)
     assert len(router.chiamate) == 1
+
+
+@pytest.mark.parametrize("argomento", ["meteo", "luoghi", "distanze"])
+def test_senza_strumenti_testo_fisso(argomento):
+    # Server MCP non disponibile e domanda che richiede strumenti: testo fisso, modello mai chiamato
+    router = ModelloFinto([DecisioneRouter(motivo="ok", argomento=argomento)])
+    llm = ModelloFinto([])
+    stato = esegui(router, llm, [HumanMessage("Che tempo farà domani a Udine?")], [])
+    assert stato["risposta"] == TESTO_SERVIZI_NON_DISPONIBILI
+    assert llm.chiamate == []
+    assert stato["tool_calls"] == []
+
+
+def test_senza_strumenti_itinerario_al_modello():
+    # Itinerario senza strumenti (es. "ricordami dove vado"): risponde il modello, con la frase dedicata
+    router = ModelloFinto([DecisioneRouter(motivo="ok", argomento="itinerario")])
+    llm = ModelloFinto([AIMessage("Sabato vai a Grado.")])
+    stato = esegui(router, llm, [HumanMessage("Ricordami dove vado sabato")], [])
+    assert stato["risposta"] == "Sabato vai a Grado."
+    assert FRASE_SENZA_STRUMENTI in llm.chiamate[0][0].content
+
+
+def test_senza_strumenti_router_fallito_al_modello():
+    # Router fallito (argomento vuoto) senza strumenti: risponde il modello, nessuna eccezione
+    router = ModelloFinto([RuntimeError("x"), AIMessage("non saprei")])
+    llm = ModelloFinto([AIMessage("Servizi non disponibili.")])
+    stato = esegui(router, llm, [HumanMessage("Che tempo fa a Udine?")], [])
+    assert stato["risposta"] == "Servizi non disponibili."
+
+
+def test_con_strumenti_nessun_cambiamento(strumenti_finti):
+    # Strumenti caricati: una domanda di meteo va al modello come prima
+    router = ModelloFinto([DecisioneRouter(motivo="ok", argomento="meteo")])
+    llm = ModelloFinto([AIMessage("Domani sole.")])
+    stato = esegui(router, llm, [HumanMessage("Che tempo farà domani a Udine?")], strumenti_finti.lista)
+    assert stato["risposta"] == "Domani sole."
+    assert len(llm.chiamate) == 1

@@ -99,6 +99,16 @@ Categorie: `meteo`, `luoghi`, `itinerario`, `distanze`, `fuori` (significati in 
 riprova chiedendo una sola parola; se fallisce anche questo, risponde il modello, che ha comunque la regola
 fuori ambito nel prompt.
 
+## Server MCP non disponibile
+
+Se gli strumenti non si caricano (avviso `[grafo] server MCP non disponibile` su stderr) l'agente prosegue
+con `error: null`:
+
+- domande di meteo, luoghi o distanze → testo fisso costruito dal codice ("I servizi di meteo, ricerca dei
+  luoghi e distanze non sono disponibili in questo momento…"), senza chiamare il modello;
+- tutto il resto (saluti, seguiti della conversazione, router non riuscito) → risponde il modello, con la
+  regola che vieta di dare informazioni su luoghi, meteo o distanze.
+
 ## Test
 
 Dalla cartella `backend/` (senza LM Studio né server MCP: modello e strumenti finti):

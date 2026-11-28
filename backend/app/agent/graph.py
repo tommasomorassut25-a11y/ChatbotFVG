@@ -1,5 +1,5 @@
 # Grafo LangGraph dell'agente (spec §6.3–6.6), scritto a mano:
-# riassunto → router → modello ⇄ strumenti → limite / revisore → pulizia.
+# riassunto → router → (rifiuto | non disponibile | modello ⇄ strumenti → limite / revisore → pulizia).
 import json
 import re
 import sys
@@ -29,6 +29,10 @@ ERRORI_SERVER_MODELLO = (openai.APITimeoutError, openai.APIConnectionError)
 # Testi fissi costruiti dal codice (nessuna nuova chiamata al modello, quindi nessun dato inventato)
 TESTO_LIMITE = ("Ho raggiunto il limite di {max} passaggi con gli strumenti per questa domanda. "
                 "Strumenti eseguiti: {elenco}. Prova a dividere la domanda o a precisarla.")
+TESTO_SERVIZI_NON_DISPONIBILI = ("I servizi di meteo, ricerca dei luoghi e distanze non sono disponibili in questo "
+                                 "momento, quindi non posso rispondere a questa domanda. Riprova più tardi.")
+# Argomenti del router che senza strumenti non hanno risposta possibile → testo fisso (spec §6.6, C2)
+ARGOMENTI_CON_STRUMENTI = ("meteo", "luoghi", "distanze")
 TESTO_RISPOSTA_VUOTA = "Il modello non ha prodotto una risposta (risposta vuota). Riprova o riformula la domanda."
 
 
@@ -272,6 +276,11 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         # Fuori ambito: risposta fissa con il motivo, senza chiamare il modello
         return {"risposta": ambito["rifiuto"]}
 
+    async def nodo_non_disponibile(stato: State) -> dict:
+        # Server MCP non disponibile e domanda che richiede strumenti: testo fisso, senza chiamare il modello
+        log("router", "servizi non disponibili, risposta fissa")
+        return {"risposta": TESTO_SERVIZI_NON_DISPONIBILI}
+
     async def nodo_modello(stato: State) -> dict:
         # Chiama il modello con system prompt (regole, data, riassunto) e cronologia
         oggi = date.fromisoformat(stato["oggi"])
@@ -384,8 +393,13 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         return aggiornamento
 
     def dopo_router(stato: State) -> str:
-        # "fuori" → rifiuto; tutto il resto (compreso il dubbio) → modello
-        return "rifiuto" if stato.get("argomento") == "fuori" else "modello"
+        # "fuori" → rifiuto; senza strumenti meteo/luoghi/distanze → testo fisso; il resto (compreso il dubbio) → modello
+        argomento = stato.get("argomento")
+        if argomento == "fuori":
+            return "rifiuto"
+        if not strumenti and argomento in ARGOMENTI_CON_STRUMENTI:
+            return "non_disponibile"
+        return "modello"
 
     def dopo_modello(stato: State) -> str:
         # Strumenti, limite, pulizia (risposta vuota) o revisore secondo l'ultima risposta
@@ -405,6 +419,7 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
     g.add_node("riassunto", nodo_riassunto)
     g.add_node("router", nodo_router)
     g.add_node("rifiuto", nodo_rifiuto)
+    g.add_node("non_disponibile", nodo_non_disponibile)
     g.add_node("modello", nodo_modello)
     g.add_node("strumenti", nodo_strumenti)
     g.add_node("limite", nodo_limite)
@@ -412,8 +427,9 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
     g.add_node("pulizia", nodo_pulizia)
     g.add_edge(START, "riassunto")
     g.add_edge("riassunto", "router")
-    g.add_conditional_edges("router", dopo_router, ["modello", "rifiuto"])
+    g.add_conditional_edges("router", dopo_router, ["modello", "rifiuto", "non_disponibile"])
     g.add_edge("rifiuto", END)
+    g.add_edge("non_disponibile", END)
     g.add_conditional_edges("modello", dopo_modello, ["strumenti", "limite", "pulizia", "revisore"])
     g.add_edge("strumenti", "modello")
     g.add_conditional_edges("revisore", dopo_revisore, ["modello", "pulizia"])
