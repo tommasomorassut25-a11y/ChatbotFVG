@@ -3,6 +3,7 @@
 # e server MCP avviato (`..\venv\Scripts\python.exe -m mcp_server.server` da mcp_server/).
 # Le asserzioni controllano strumenti invocati, argomenti ed esiti, non il testo esatto della risposta.
 # Se PROVE_REALI_USCITA indica un file, ogni prova vi aggiunge una riga JSON (richiesta, strumenti, risposta).
+import dataclasses
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import pytest
 
 from app.agent.agente import rispondi
 from app.agent.config import carica_impostazioni
+from app.agent.graph import TESTO_SERVIZI_NON_DISPONIBILI
 from app.agent.prompts import carica_ambito
 
 pytestmark = pytest.mark.skipif(os.environ.get("RUN_LM_STUDIO") != "1",
@@ -121,3 +123,18 @@ def test_8_conversazione_lunga_con_riassunto():
     assert r["messaggi_riassunti"] > 0 and r["riassunto"]
     assert "grado" in r["riassunto"].lower()
     assert "grado" in r["content"].lower()
+
+
+def test_9_saluto(impostazioni):
+    # Saluto: risposta del modello, non il rifiuto fisso del fuori ambito
+    r = chiedi("Ciao!", impostazioni)
+    assert r["content"] != carica_ambito()["rifiuto"]
+    assert r["tool_calls"] == []
+
+
+def test_10_server_mcp_spento(impostazioni):
+    # Server MCP irraggiungibile (porta chiusa, vale anche con il server acceso): testo fisso, nessun errore
+    spento = dataclasses.replace(impostazioni, mcp_server_url="http://127.0.0.1:9/mcp")
+    r = chiedi("Che tempo farà domani a Udine?", spento)
+    assert r["content"] == TESTO_SERVIZI_NON_DISPONIBILI
+    assert r["tool_calls"] == []

@@ -162,3 +162,17 @@ def test_con_strumenti_nessun_cambiamento(strumenti_finti):
     stato = esegui(router, llm, [HumanMessage("Che tempo farà domani a Udine?")], strumenti_finti.lista)
     assert stato["risposta"] == "Domani sole."
     assert len(llm.chiamate) == 1
+
+
+def test_saluti_negli_esempi_in_ambito():
+    # Saluti brevi in ambito: "Ciao!" veniva classificato fuori (prova reale del 28/11)
+    esempi = carica_ambito()["esempi_in_ambito"]
+    assert "Ciao!" in esempi and "Buongiorno, mi aiuti?" in esempi
+
+
+def test_significati_saluti():
+    # I saluti stanno in "itinerario" (in testa, con esempio) e "fuori" dice che non lo sono mai:
+    # con i soli esempi il modello classificava ancora "Ciao!" come fuori (prova reale del 28/11)
+    significati = carica_ambito()["significati"]
+    assert significati["itinerario"].startswith("saluti (es. 'Ciao!'), ringraziamenti")
+    assert "saluti e ringraziamenti non sono mai 'fuori'" in significati["fuori"]
