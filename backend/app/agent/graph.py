@@ -30,7 +30,8 @@ ERRORI_SERVER_MODELLO = (openai.APITimeoutError, openai.APIConnectionError)
 TESTO_LIMITE = ("Ho raggiunto il limite di {max} passaggi con gli strumenti per questa domanda. "
                 "Strumenti eseguiti: {elenco}. Prova a dividere la domanda o a precisarla.")
 TESTO_SERVIZI_NON_DISPONIBILI = ("I servizi di meteo, ricerca dei luoghi e distanze non sono disponibili in questo "
-                                 "momento, quindi non posso rispondere a questa domanda. Riprova più tardi.")
+                                 "momento, quindi non posso rispondere a questa domanda. Riprova più tardi; ricorda che "
+                                 "posso aiutarti solo con località del Friuli Venezia Giulia.")
 # Argomenti del router che senza strumenti non hanno risposta possibile → testo fisso (spec §6.6, C2)
 ARGOMENTI_CON_STRUMENTI = ("meteo", "luoghi", "distanze")
 TESTO_RISPOSTA_VUOTA = "Il modello non ha prodotto una risposta (risposta vuota). Riprova o riformula la domanda."

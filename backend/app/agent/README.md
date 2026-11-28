@@ -105,9 +105,14 @@ Se gli strumenti non si caricano (avviso `[grafo] server MCP non disponibile` su
 con `error: null`:
 
 - domande di meteo, luoghi o distanze → testo fisso costruito dal codice ("I servizi di meteo, ricerca dei
-  luoghi e distanze non sono disponibili in questo momento…"), senza chiamare il modello;
+  luoghi e distanze non sono disponibili in questo momento… ricorda che posso aiutarti solo con località del
+  Friuli Venezia Giulia."), senza chiamare il modello né il revisore;
 - tutto il resto (saluti, seguiti della conversazione, router non riuscito) → risponde il modello, con la
   regola che vieta di dare informazioni su luoghi, meteo o distanze.
+
+Limiti noti: una domanda mista classificata come meteo, luoghi o distanze (es. "Ricordami dove vado sabato e
+che tempo farà") riceve solo il testo fisso, anche se la cronologia ne coprirebbe una parte; una località fuori
+regione riceve lo stesso testo fisso.
 
 ## Test
 

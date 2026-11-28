@@ -153,6 +153,7 @@ def test_senza_strumenti_router_fallito_al_modello():
     llm = ModelloFinto([AIMessage("Servizi non disponibili.")])
     stato = esegui(router, llm, [HumanMessage("Che tempo fa a Udine?")], [])
     assert stato["risposta"] == "Servizi non disponibili."
+    assert FRASE_SENZA_STRUMENTI in llm.chiamate[0][0].content
 
 
 def test_con_strumenti_nessun_cambiamento(strumenti_finti):
@@ -173,6 +174,23 @@ def test_saluti_negli_esempi_in_ambito():
 def test_significati_saluti():
     # I saluti stanno in "itinerario" (in testa, con esempio) e "fuori" dice che non lo sono mai:
     # con i soli esempi il modello classificava ancora "Ciao!" come fuori (prova reale del 28/11)
+    # controlli sul senso, non sul testo esatto: i saluti aprono "itinerario" e "fuori" li esclude
     significati = carica_ambito()["significati"]
-    assert significati["itinerario"].startswith("saluti (es. 'Ciao!'), ringraziamenti")
-    assert "saluti e ringraziamenti non sono mai 'fuori'" in significati["fuori"]
+    assert significati["itinerario"].startswith("saluti") and "Ciao" in significati["itinerario"]
+    assert "saluti" in significati["fuori"] and "mai 'fuori'" in significati["fuori"]
+
+
+def test_testo_fisso_senza_revisore():
+    # Testo fisso senza strumenti con il revisore attivo: il revisore non viene mai chiamato
+    imp = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "1", "RIASSUNTO_ATTIVO": "0"})
+    router = ModelloFinto([DecisioneRouter(motivo="ok", argomento="meteo")])
+    revisore = ModelloFinto([])
+    grafo = build_graph(ModelloFinto([]), router, revisore, ModelloFinto([]), [], imp)
+    stato = asyncio.run(grafo.ainvoke({"messages": [HumanMessage("Che tempo fa a Udine?")], "oggi": "2026-11-24"}))
+    assert stato["risposta"] == TESTO_SERVIZI_NON_DISPONIBILI
+    assert revisore.chiamate == []
+
+
+def test_testo_fisso_ricorda_l_ambito():
+    # Una località fuori regione con server MCP spento riceve il testo fisso: deve ricordare che si copre solo il FVG
+    assert "solo con località del Friuli Venezia Giulia" in TESTO_SERVIZI_NON_DISPONIBILI
