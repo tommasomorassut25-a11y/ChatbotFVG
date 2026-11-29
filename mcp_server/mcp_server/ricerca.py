@@ -1,4 +1,5 @@
-# Da sostituire con la ricerca su Qdrant di Marco mantenendo la firma.
+# La ricerca su Qdrant di Marco va in un file a parte (es. ricerca_qdrant.py) con la stessa firma di cerca(),
+# chiamata da _ricerca_vera in server.py: questo file resta per i test e per RICERCA_FINTA=1.
 # Ricerca FINTA per lo strumento cerca_luoghi: pochi passaggi fissi, segnati "[DATO DI PROVA]",
 # filtrati in memoria. Formato del risultato: quello del README più il campo `messaggio`.
 from mcp_server.errori import (

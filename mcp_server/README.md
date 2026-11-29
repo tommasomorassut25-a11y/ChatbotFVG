@@ -84,8 +84,9 @@ snake_case) e `messaggio` (`null` o testo italiano). Gli errori sono risultati, 
  "errore": null, "messaggio": null}
 ```
 - Errori: `nessun_risultato`, `localita_non_coperta`, `ricerca_non_disponibile`, `argomento_non_valido`.
-- La ricerca vera va collegata in `mcp_server/ricerca.py` mantenendo la firma
-  `cerca(query, localita, sezione, k) -> dict`.
+- La ricerca vera va scritta in un file a parte (es. `mcp_server/ricerca_qdrant.py`) con la stessa firma
+  `cerca(query, localita, sezione, k) -> dict` e chiamata da `_ricerca_vera` in `mcp_server/server.py`.
+  `mcp_server/ricerca.py` resta la ricerca finta, usata dai test e con `RICERCA_FINTA=1`.
 
 ### Geocoding (comune a `meteo` e `distanza`)
 Solo luoghi abitati (niente aeroporti), solo `admin1 = REGIONE` e coordinate nel riquadro del FVG;
