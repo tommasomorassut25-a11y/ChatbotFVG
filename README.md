@@ -32,7 +32,9 @@ ingestion (una tantum) ──▶ Wikivoyage API ──▶ chunk + embedding ─�
 
 - Docker Desktop (con Docker Compose v2)
 - [LM Studio](https://lmstudio.ai/) con server locale attivo sulla porta `1234` e caricati:
-  - un modello chat con supporto tool calling (es. `qwen2.5-7b-instruct`)
+  - un modello chat con supporto tool calling (es. `qwen2.5-7b-instruct`), con **Context Length ≥ 16384**
+    (con un contesto più corto le richieste vengono rifiutate con HTTP 400). Il nome da mettere in
+    `LLM_MODEL` è quello restituito da `GET http://localhost:1234/v1/models`.
   - un modello di embedding (es. `text-embedding-nomic-embed-text-v1.5`)
 
 ## Configurazione
@@ -71,8 +73,6 @@ docker compose up --build
 
 ## Formati concordati tra i componenti
 
-> Bozza da confermare all'avvio del lavoro.
-
 ### Risultato di `cerca_luoghi`
 
 ```json
@@ -86,11 +86,44 @@ docker compose up --build
       "punteggio": 0.83
     }
   ],
-  "errore": null
+  "errore": null,
+  "messaggio": null
 }
 ```
 
-Errori: `nessun_risultato`, `localita_non_coperta`.
+`errore` è `null` oppure un codice snake_case; `messaggio` è `null` oppure un testo italiano per il modello.
+Errori: `nessun_risultato`, `localita_non_coperta`, `ricerca_non_disponibile`, `argomento_non_valido`.
+Formato di `meteo` e `distanza`: vedi `mcp_server/README.md`.
+
+### Backend ↔ agente: `rispondi()`
+
+```python
+from app.agent.agente import rispondi
+
+r = rispondi(messaggi, riassunto=None, messaggi_riassunti=0)
+```
+
+- `messaggi`: cronologia della **sola** conversazione selezionata,
+  `[{"role": "user" | "assistant", "content": str}, ...]`, l'ultimo dell'utente.
+- Ritorno, sempre con le chiavi `content`, `sources`, `tool_calls`, `error`, `riassunto`,
+  `messaggi_riassunti`. Non solleva eccezioni: in caso di problemi `error` è valorizzato (stesso testo in
+  `content`).
+- È sincrona: il backend la chiama da un endpoint FastAPI `def`, non `async def`.
+- `riassunto` e `messaggi_riassunti` restituiti vengono salvati sulla conversazione e ripassati al turno
+  successivo.
+
+Dettagli: `backend/app/agent/README.md`.
+
+### Database delle conversazioni (PostgreSQL)
+
+- `conversations`: `id`, `title`, `created_at`, `updated_at`, `riassunto` (testo, nullo),
+  `messaggi_riassunti` (intero non nullo, default 0).
+- `messages`: `id`, `conversation_id`, `role`, `content`, `sources` (JSON), `tool_calls` (JSON),
+  `error` (testo, nullo), `created_at`.
+
+Il messaggio dell'utente viene salvato prima di chiamare l'agente. Se l'agente restituisce `error`, la
+risposta viene salvata come messaggio `assistant` con `error` valorizzato: resta visibile nella conversazione
+anche dopo un ricaricamento, ma **non** viene ripassata all'agente nella cronologia.
 
 ### Messaggi interfaccia ↔ backend
 
