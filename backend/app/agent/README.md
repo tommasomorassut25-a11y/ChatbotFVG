@@ -34,6 +34,7 @@ Una variabile assente o vuota prende il default; un valore non valido dà un err
 | `RIASSUNTO_MAX_PAROLE` | `120` | Lunghezza massima del riassunto |
 | `MAX_REVISIONI` | `1` | Riscritture massime chieste dal revisore |
 | `FUSO_ORARIO` | `Europe/Rome` | Fuso con cui si calcola "oggi" (stessa variabile del server MCP) |
+| `AGENT_TIMEOUT_TOTALE_S` | `240` | Tempo massimo di una domanda intera, in secondi (sotto i 300 s di nginx) |
 
 La CLI legge anche `.env` dalla cartella corrente e dalla radice del repository, senza sovrascrivere le
 variabili già impostate. Attenzione: il `.env` copiato da `.env.example` ha
@@ -87,6 +88,10 @@ r = rispondi(messaggi, riassunto=None, messaggi_riassunti=0)
   cronologia non valida, errori interni danno `error` (stesso testo in `content`; il dettaglio degli errori
   interni va solo nel log su stderr). Con LM Studio spento o in timeout l'errore arriva subito, senza
   secondi tentativi di router, revisore e riassunto.
+- Scadenza totale: oltre `AGENT_TIMEOUT_TOTALE_S` secondi (default 240) la domanda viene interrotta e
+  `rispondi()` restituisce `error` ("L'assistente non ha risposto entro … secondi"). `LLM_TIMEOUT_S` vale
+  invece per ogni singola chiamata al modello. Limite noto: allo scadere l'agente smette di aspettare, ma
+  LM Studio può continuare per un po' a generare la risposta abbandonata.
 - `riassunto` / `messaggi_riassunti` non validi (es. `None` da una colonna nulla, testo al posto di un
   intero) vengono ignorati: si usa la cronologia intera. Conviene salvarli come testo e intero non nullo.
 - **È sincrona** (usa `asyncio.run`): chiamarla da un endpoint FastAPI `def` (threadpool) oppure con

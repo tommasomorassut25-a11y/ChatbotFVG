@@ -1,5 +1,7 @@
 # Test della funzione d'ingresso rispondi(): formato del ritorno, cronologia, errori di LM Studio e MCP.
 import asyncio
+import dataclasses
+import time
 
 import httpx
 import openai
@@ -33,9 +35,9 @@ def caricatore(strumenti):
     return _carica
 
 
-def chiama(messaggi, fabbrica, strumenti, **kw):
+def chiama(messaggi, fabbrica, strumenti, impostazioni=IMPOSTAZIONI, **kw):
     # rispondi() con impostazioni, fabbrica e caricatore finti
-    return rispondi(messaggi, impostazioni=IMPOSTAZIONI, llm_factory=fabbrica,
+    return rispondi(messaggi, impostazioni=impostazioni, llm_factory=fabbrica,
                     caricatore_strumenti=caricatore(strumenti), **kw)
 
 
@@ -198,3 +200,66 @@ def test_oggi_con_fuso_non_valido():
 
     from app.agent.agente import _oggi
     assert _oggi("Non/Esiste") == date.today()
+
+
+def caricatore_lento(strumenti, secondi):
+    # caricatore_strumenti finto che impiega `secondi` prima di restituire `strumenti`
+    async def _carica(url):
+        await asyncio.sleep(secondi)
+        return strumenti
+    return _carica
+
+
+class ModelloLento(ModelloFinto):
+    # Modello finto che impiega `secondi` prima di ogni risposta asincrona
+    def __init__(self, risposte, secondi):
+        super().__init__(risposte)
+        self.secondi = secondi
+
+    async def ainvoke(self, messaggi, *args, **kw):
+        await asyncio.sleep(self.secondi)
+        return self.invoke(messaggi, *args, **kw)
+
+
+def test_timeout_totale(strumenti_finti, capsys):
+    # Domanda oltre AGENT_TIMEOUT_TOTALE_S durante il caricamento degli strumenti: error chiaro, stesso testo
+    # in content, riassunto in ingresso restituito invariato, una riga nel log
+    imp = dataclasses.replace(IMPOSTAZIONI, timeout_totale_s=0.1)
+    fabbrica = Fabbrica([AIMessage("mai")])
+    messaggi = [{"role": "user", "content": "vecchia"}, {"role": "assistant", "content": "r"},
+                {"role": "user", "content": "Ciao"}]
+    r = rispondi(messaggi, riassunto="x", messaggi_riassunti=1, impostazioni=imp,
+                 llm_factory=fabbrica, caricatore_strumenti=caricatore_lento(strumenti_finti.lista, 2))
+    assert set(r) == CHIAVI
+    assert "AGENT_TIMEOUT_TOTALE_S" in r["error"]
+    assert r["content"] == r["error"]
+    assert (r["riassunto"], r["messaggi_riassunti"]) == ("x", 1)
+    assert fabbrica.principale.chiamate == []
+    assert "scadenza totale" in capsys.readouterr().err
+
+
+def test_timeout_totale_con_modello_lento(strumenti_finti):
+    # Scadenza durante la chiamata al modello (dentro il grafo): error della scadenza, senza aspettare il modello
+    imp = dataclasses.replace(IMPOSTAZIONI, timeout_totale_s=0.1)
+    fabbrica = Fabbrica([])
+    fabbrica.principale = ModelloLento([AIMessage("troppo tardi")], secondi=2)
+    inizio = time.monotonic()
+    r = chiama([{"role": "user", "content": "Cosa vedere a Cividale?"}], fabbrica, strumenti_finti.lista,
+               impostazioni=imp)
+    assert "AGENT_TIMEOUT_TOTALE_S" in r["error"]
+    assert time.monotonic() - inizio < 1
+
+
+def test_timeout_error_interno_non_e_scadenza_totale(strumenti_finti, capsys):
+    # TimeoutError sollevato dentro l'agente prima della scadenza: errore interno con log, non scadenza totale
+    r = chiama([{"role": "user", "content": "Ciao"}], Fabbrica([TimeoutError("interno")]), strumenti_finti.lista)
+    assert r["error"].startswith("Errore interno dell'agente (TimeoutError)")
+    assert "TimeoutError" in capsys.readouterr().err
+
+
+def test_entro_il_timeout_totale(strumenti_finti):
+    # Domanda che finisce prima della scadenza totale: risposta normale
+    imp = dataclasses.replace(IMPOSTAZIONI, timeout_totale_s=5)
+    r = rispondi([{"role": "user", "content": "Ciao"}], impostazioni=imp, llm_factory=Fabbrica([AIMessage("Ok.")]),
+                 caricatore_strumenti=caricatore_lento(strumenti_finti.lista, 0.01))
+    assert (r["content"], r["error"]) == ("Ok.", None)

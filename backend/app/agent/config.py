@@ -22,6 +22,9 @@ class Impostazioni:
     riassunto_max_parole: int  # lunghezza massima del riassunto
     max_revisioni: int  # riscritture massime chieste dal revisore
     fuso_orario: str = "Europe/Rome"  # fuso con cui si calcola "oggi" (stessa variabile del server MCP)
+    # tempo massimo di una domanda intera, in secondi (sotto i 300 s di nginx); dall'ambiente arriva un intero,
+    # float solo per permettere ai test scadenze sotto il secondo
+    timeout_totale_s: float = 240
 
 
 def _testo(env: Mapping[str, str], nome: str, default: str) -> str:
@@ -96,6 +99,7 @@ def carica_impostazioni(env: Mapping[str, str] | None = None) -> Impostazioni:
         riassunto_max_parole=_intero(env, "RIASSUNTO_MAX_PAROLE", 120),
         max_revisioni=_intero(env, "MAX_REVISIONI", 1, minimo=0),
         fuso_orario=_testo(env, "FUSO_ORARIO", "Europe/Rome"),
+        timeout_totale_s=_intero(env, "AGENT_TIMEOUT_TOTALE_S", 240),
     )
 
 

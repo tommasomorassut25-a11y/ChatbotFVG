@@ -17,6 +17,8 @@ from app.agent.uscita import raccogli_fonti
 # Messaggi d'errore leggibili (restituiti in `error` e in `content`)
 ERRORE_CONNESSIONE = "LM Studio non raggiungibile: verificare che il server sia avviato su LLM_BASE_URL."
 ERRORE_TIMEOUT = "Timeout del modello: LM Studio non ha risposto in tempo (LLM_TIMEOUT_S)."
+ERRORE_TIMEOUT_TOTALE = ("L'assistente non ha risposto entro {secondi:g} secondi (AGENT_TIMEOUT_TOTALE_S): "
+                         "riprovare o semplificare la domanda.")
 ERRORE_400 = ("Richiesta rifiutata dal modello (HTTP 400): verificare il modello caricato "
               "e la Context Length (≥ 16384).")
 ERRORE_HTTP = ("LM Studio ha risposto con HTTP {codice}: verificare che LLM_MODEL corrisponda a un modello "
@@ -24,6 +26,24 @@ ERRORE_HTTP = ("LM Studio ha risposto con HTTP {codice}: verificare che LLM_MODE
 ERRORE_INTERNO = "Errore interno dell'agente ({tipo}): dettagli nel log del backend."
 ERRORE_EVENT_LOOP = ("rispondi() è stata chiamata dentro un event loop attivo: va chiamata da un endpoint def "
                      "di FastAPI o con run_in_threadpool.")
+
+
+class ScadenzaTotale(Exception):
+    # Domanda interrotta perché ha superato AGENT_TIMEOUT_TOTALE_S (distinta da un TimeoutError interno)
+    pass
+
+
+async def _con_scadenza(coro, secondi: float):
+    # Esegue `coro` entro `secondi`: allo scadere viene annullata (client HTTP e sessioni MCP chiusi) e si
+    # solleva ScadenzaTotale; un TimeoutError nato dentro `coro` prima della scadenza resta un TimeoutError
+    limite = None
+    try:
+        async with asyncio.timeout(secondi) as limite:
+            return await coro
+    except TimeoutError:
+        if limite is not None and limite.expired():
+            raise ScadenzaTotale from None
+        raise
 
 
 def _oggi(fuso: str) -> date:
@@ -112,8 +132,12 @@ def rispondi(messaggi: list[dict], riassunto: str | None = None, messaggi_riassu
         pass  # nessun event loop attivo: si può usare asyncio.run
 
     try:
-        stato = asyncio.run(_esegui(convertiti, riassunto, messaggi_riassunti, impostazioni,
-                                    llm_factory, caricatore_strumenti))
+        stato = asyncio.run(_con_scadenza(
+            _esegui(convertiti, riassunto, messaggi_riassunti, impostazioni, llm_factory, caricatore_strumenti),
+            impostazioni.timeout_totale_s))
+    except ScadenzaTotale:
+        log("agente", f"scadenza totale di {impostazioni.timeout_totale_s:g} s raggiunta: domanda interrotta")
+        errore = ERRORE_TIMEOUT_TOTALE.format(secondi=impostazioni.timeout_totale_s)
     except openai.APITimeoutError:  # sottoclasse di APIConnectionError: va controllata prima
         errore = ERRORE_TIMEOUT
     except openai.APIConnectionError:
