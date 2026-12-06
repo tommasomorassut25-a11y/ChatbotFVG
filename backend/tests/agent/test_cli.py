@@ -39,11 +39,11 @@ def test_risposta_stampata():
 def test_fonti_e_strumenti():
     # Fonti e strumenti usati stampati sotto la risposta
     r = risposta("Il Tempietto.",
-                 sources=[{"documento": "Cividale del Friuli", "sezione": "Da vedere",
+                 sources=[{"documento": "Cividale del Friuli", "sezione": "Cosa vedere",
                            "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"}],
                  tool_calls=[{"nome": "cerca_luoghi", "argomenti": {}, "esito": "ok", "durata_ms": 12}])
     testo = esegui(["cosa vedere a Cividale?", "esci"], RispondiFinto([r]))
-    assert "- Cividale del Friuli, Da vedere: https://it.wikivoyage.org/wiki/Cividale_del_Friuli" in testo
+    assert "- Cividale del Friuli, Cosa vedere: https://it.wikivoyage.org/wiki/Cividale_del_Friuli" in testo
     assert "- cerca_luoghi → ok (12 ms)" in testo
 
 

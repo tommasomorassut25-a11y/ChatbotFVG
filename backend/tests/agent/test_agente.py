@@ -45,11 +45,11 @@ def test_rispondi_formato(strumenti_finti):
     # Ritorno completo: content, fonti da cerca_luoghi, strumenti con durata, nessun errore
     fabbrica = Fabbrica([AIMessage("", tool_calls=[{"name": "cerca_luoghi", "args": {"query": "cosa vedere"},
                                                     "id": "c1"}]),
-                         AIMessage("Il Tempietto Longobardo (Cividale del Friuli, Da vedere).")])
+                         AIMessage("Il Tempietto Longobardo (Cividale del Friuli, Cosa vedere).")])
     r = chiama([{"role": "user", "content": "Cosa vedere a Cividale?"}], fabbrica, strumenti_finti.lista)
     assert set(r) == CHIAVI
-    assert r["content"] == "Il Tempietto Longobardo (Cividale del Friuli, Da vedere)."
-    assert r["sources"] == [{"documento": "Cividale del Friuli", "sezione": "Da vedere",
+    assert r["content"] == "Il Tempietto Longobardo (Cividale del Friuli, Cosa vedere)."
+    assert r["sources"] == [{"documento": "Cividale del Friuli", "sezione": "Cosa vedere",
                              "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli"}]
     assert r["tool_calls"][0]["nome"] == "cerca_luoghi" and r["tool_calls"][0]["durata_ms"] >= 0
     assert r["error"] is None

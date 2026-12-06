@@ -77,7 +77,7 @@ r = rispondi(messaggi, riassunto=None, messaggi_riassunti=0)
 
 ```json
 {"content": "markdown…",
- "sources": [{"documento": "Cividale del Friuli", "sezione": "Da vedere", "url": "…"}],
+ "sources": [{"documento": "Cividale del Friuli", "sezione": "Cosa vedere", "url": "…"}],
  "tool_calls": [{"nome": "cerca_luoghi", "argomenti": {"query": "…"}, "esito": "ok", "durata_ms": 412}],
  "error": null,
  "riassunto": null,

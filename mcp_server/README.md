@@ -79,7 +79,7 @@ snake_case) e `messaggio` (`null` o testo italiano). Gli errori sono risultati, 
   ricondotti al nome del corpus.
 - Risultato (formato del README del progetto, più `messaggio`):
 ```json
-{"risultati": [{"testo": "…", "localita": "Cividale del Friuli", "sezione": "Da vedere",
+{"risultati": [{"testo": "…", "localita": "Cividale del Friuli", "sezione": "Cosa vedere",
   "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli", "punteggio": 0.83}],
  "errore": null, "messaggio": null}
 ```

@@ -72,7 +72,7 @@ def test_frase_fuori_ambito():
 
 def test_frase_fonti_con_esempio():
     # Il modello deve citare località e sezione, non il nome dello strumento (emerso nelle prove reali)
-    assert "(fonte: Grado, Da vedere)" in prompts.FRASE_FONTI
+    assert "(fonte: Grado, Cosa vedere)" in prompts.FRASE_FONTI
     assert "non il nome dello strumento" in prompts.FRASE_FONTI
 
 

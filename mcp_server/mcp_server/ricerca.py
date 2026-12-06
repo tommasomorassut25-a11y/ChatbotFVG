@@ -47,19 +47,19 @@ def _url(localita: str) -> str:
 
 # Passaggi finti: (località, sezione, testo). Non sono dati reali verificati.
 _PASSAGGI = [
-    ("Cividale del Friuli", "Da vedere",
+    ("Cividale del Friuli", "Cosa vedere",
      "[DATO DI PROVA] Il Tempietto Longobardo e il Ponte del Diavolo sul Natisone sono i luoghi "
      "più visitati del centro storico."),
     ("Cividale del Friuli", "Dove mangiare",
      "[DATO DI PROVA] Nel centro storico ci sono osterie e un ristorante con piatti tipici delle "
      "Valli del Natisone, come la gubana."),
-    ("Grado", "Da vedere",
+    ("Grado", "Cosa vedere",
      "[DATO DI PROVA] Il centro storico con la basilica di Sant'Eufemia e i mosaici paleocristiani "
      "si visita a piedi in un'ora."),
     ("Grado", "Dove mangiare",
      "[DATO DI PROVA] Sul lungomare e in centro si trovano trattorie e un ristorante di pesce con "
      "il boreto alla graisana."),
-    ("Aquileia", "Da vedere",
+    ("Aquileia", "Cosa vedere",
      "[DATO DI PROVA] La basilica patriarcale conserva un grande pavimento a mosaici del IV secolo; "
      "vicino ci sono gli scavi del porto romano."),
 ]
