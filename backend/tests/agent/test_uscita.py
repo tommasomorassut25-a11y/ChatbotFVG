@@ -48,17 +48,17 @@ def _passaggio(localita, sezione):
 
 def test_raccogli_fonti_uniche():
     # Passaggio duplicato tra due ricerche: fonti uniche, nell'ordine di prima apparizione
-    r1 = {"risultati": [_passaggio("Grado", "Da vedere"), _passaggio("Grado", "Dove mangiare")], "errore": None}
-    r2 = {"risultati": [_passaggio("Grado", "Da vedere")], "errore": None}
+    r1 = {"risultati": [_passaggio("Grado", "Cosa vedere"), _passaggio("Grado", "Dove mangiare")], "errore": None}
+    r2 = {"risultati": [_passaggio("Grado", "Cosa vedere")], "errore": None}
     fonti = raccogli_fonti([r1, r2])
     assert fonti == [
-        {"documento": "Grado", "sezione": "Da vedere", "url": "https://it.wikivoyage.org/wiki/Grado"},
+        {"documento": "Grado", "sezione": "Cosa vedere", "url": "https://it.wikivoyage.org/wiki/Grado"},
         {"documento": "Grado", "sezione": "Dove mangiare", "url": "https://it.wikivoyage.org/wiki/Grado"},
     ]
 
 
 def test_raccogli_fonti_ignora_errori():
     # Risultati con errore o malformati non danno fonti
-    con_errore = {"risultati": [_passaggio("Grado", "Da vedere")], "errore": "nessun_risultato"}
+    con_errore = {"risultati": [_passaggio("Grado", "Cosa vedere")], "errore": "nessun_risultato"}
     malformato = {"risultati": "niente", "errore": None}
     assert raccogli_fonti([con_errore, malformato, {"errore": None}]) == []

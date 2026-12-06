@@ -83,3 +83,11 @@ def test_carica_env_commento_in_riga(tmp_path, monkeypatch):
     assert os.environ["D_PROVA_AGENTE"] == "a # b"
     monkeypatch.delenv("C_PROVA_AGENTE")
     monkeypatch.delenv("D_PROVA_AGENTE")
+
+
+def test_timeout_totale():
+    # AGENT_TIMEOUT_TOTALE_S: default 240 s (sotto i 300 s di nginx), intero ≥ 1
+    assert carica_impostazioni({"LLM_MODEL": "m"}).timeout_totale_s == 240
+    assert carica_impostazioni({"LLM_MODEL": "m", "AGENT_TIMEOUT_TOTALE_S": "90"}).timeout_totale_s == 90
+    with pytest.raises(ValueError, match="AGENT_TIMEOUT_TOTALE_S"):
+        carica_impostazioni({"LLM_MODEL": "m", "AGENT_TIMEOUT_TOTALE_S": "0"})

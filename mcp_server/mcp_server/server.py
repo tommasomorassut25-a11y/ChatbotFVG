@@ -83,7 +83,7 @@ def _ricerca_vera(query: str, localita: str, sezione: str, k: int) -> dict:
 @mcp.tool(annotations=ANNOTAZIONI)
 def cerca_luoghi(query: str, localita: str = "", sezione: str = "", k: int = 5) -> dict:
     """Cerca nelle guide Wikivoyage delle località del Friuli Venezia Giulia (cosa vedere, dove mangiare, ecc.).
-    localita: filtro facoltativo (es. "Cividale del Friuli"); sezione: filtro facoltativo (es. "Da vedere", "Dove mangiare"); k: 1–10 passaggi.
+    localita: filtro facoltativo (es. "Cividale del Friuli"); sezione: filtro facoltativo (es. "Cosa vedere", "Dove mangiare"); k: 1–10 passaggi.
     Ogni passaggio ha testo, localita, sezione, url e punteggio: cita sempre località, sezione e url usati.
     Se `errore` non è null, riferisci il `messaggio` all'utente. Riformula il risultato in italiano semplice."""
     def esegui() -> dict:

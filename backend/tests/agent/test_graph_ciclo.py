@@ -128,5 +128,5 @@ def test_passaggi_con_citazione_pronta(strumenti_finti):
     stato = esegui(llm, strumenti_finti.lista)
     tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
     passaggio = json.loads(tool_msg[0].content)["risultati"][0]
-    assert passaggio["cita_come"] == "Cividale del Friuli, Da vedere"
+    assert passaggio["cita_come"] == "Cividale del Friuli, Cosa vedere"
     assert "cita_come" not in stato["risultati_cerca"][0]["risultati"][0]  # le fonti restano quelle originali

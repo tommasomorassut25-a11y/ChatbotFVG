@@ -53,7 +53,7 @@ class StrumentiFinti:
                          "a": {"localita": "Trieste", "provincia": "Trieste"},
                          "km": 62.6, "tipo": "linea_d_aria", "errore": None, "messaggio": None},
             "cerca_luoghi": {"risultati": [{"testo": "[DATO DI PROVA] Tempietto Longobardo.",
-                                            "localita": "Cividale del Friuli", "sezione": "Da vedere",
+                                            "localita": "Cividale del Friuli", "sezione": "Cosa vedere",
                                             "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli",
                                             "punteggio": 0.8}],
                              "errore": None, "messaggio": None},

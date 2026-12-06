@@ -13,7 +13,7 @@ FRASE_RUOLO = (
 FRASE_FONTI = (
     "Le informazioni sui luoghi vengono solo dai risultati dello strumento cerca_luoghi. "
     "Per ogni informazione cita la località e la sezione da cui viene (campo cita_come di ogni passaggio), "
-    "per esempio (fonte: Grado, Da vedere): "
+    "per esempio (fonte: Grado, Cosa vedere): "
     "cita il documento, non il nome dello strumento."
 )
 # 3. Assenza di evidenze
