@@ -1,7 +1,7 @@
 # Integrazione della parte RAG — cosa devono fare gg e Tom
 
 Documento per i colleghi (e per le loro sessioni di Claude). Stato al 2026-12-11.
-Riepilogo rapido in testo semplice: `LEGGIMI-INTEGRAZIONE-RAG.txt` nella radice.
+Riepilogo rapido in testo semplice: `LEGGIMI-INTEGRAZIONE-RAG.txt` nella radice. Panoramica del modulo: `docs/RAG.md`.
 
 **Come trovare i punti nel codice:** ogni intervento richiesto è marcato con un commento
 `INTEGRAZIONE-RAG[<chi>-<n>]` (es. `INTEGRAZIONE-RAG[gg-2]`) che rimanda alla voce omonima qui sotto.

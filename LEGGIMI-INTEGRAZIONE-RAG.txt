@@ -3,6 +3,7 @@ Stato al 2026-12-11. Destinatari: gg (agente e server MCP), Tom (backend, databa
 e le loro sessioni di Claude.
 
 1. DA LEGGERE PRIMA DI TOCCARE backend/, mcp_server/ O LO STACK
+   - docs/RAG.md                panoramica del modulo RAG (cos'e', come funziona, numeri, limiti)
    - docs/INTEGRAZIONE-RAG.md   azioni per gg e per Tom, contratti, verifiche (documento principale)
    - ingestion/README.md        come costruire l'indice Qdrant (i dati non sono nel repository)
    - REPORT-D-R.md              flusso domanda -> risposta, piano filtri (par. 5), lacune (par. 6)
