@@ -54,13 +54,19 @@ Sono **solo diagnostica**: la risposta all'utente non cambia. Liste vuote = ness
 
 ## 2. Azioni per gg (agente e server MCP)
 
-Le modifiche ai tuoi file sono pronte nel worktree `rag-ricerca` (base: il tuo `dev/gg` a `5ed662b`) e arriveranno
-come commit isolati da applicare con `git am`, in quest'ordine: (1) ricerca su Qdrant e test, (2) collegamento del
-server MCP, (3) agente: `tool_calls` e controlli di fedeltà. Ogni commit si può scartare senza invalidare i precedenti.
+Le modifiche ai tuoi file sono in **un solo commit** sul ramo `rag-ricerca`, costruito direttamente sopra il tuo
+`dev/gg` (`5ed662b`): ricerca su Qdrant e test, collegamento del server MCP, agente (`tool_calls` e controlli di
+fedeltà). Se `dev/gg` non è avanzato nel frattempo, l'unione è un **avanzamento diretto, senza conflitti**:
+
+```
+git fetch origin
+git switch dev/gg
+git merge --ff-only origin/rag-ricerca     # se rifiuta, dev/gg è avanzato: usare git merge origin/rag-ricerca
+```
 
 | Voce | Cosa fare | Dove | Verifica |
 |---|---|---|---|
-| **gg-1** | Rivedere e applicare le patch | `mcp_server/`, `backend/app/agent/` | `pytest mcp_server/tests -q` → 179 passati, 3 saltati; `pytest backend/tests/agent -q` → 174 passati, 21 saltati |
+| **gg-1** | Rivedere il commit di `rag-ricerca` e unirlo in `dev/gg` (comandi sopra) | `mcp_server/`, `backend/app/agent/` | da `mcp_server/`: `pytest tests -q` → 179 passati, 3 saltati; da `backend/`: `pytest tests/agent -q` → 174 passati, 21 saltati |
 | **gg-2** | Esporre `filtri_proposti` in `rispondi()`: quando l'ultima ricerca ha `affinamento.necessario` (o `nessun_risultato` con `filtri_proposti`), restituirli in una chiave `filtri_proposti` perché l'interfaccia li mostri | `agente.py` (`_uscita`) | test: risposta dopo un affinamento fallito contiene `filtri_proposti` non vuoto |
 | **gg-3** | Imporre nel codice **al massimo 1 affinamento** per domanda (oggi è solo una regola nel testo della descrizione): contare le chiamate a `cerca_luoghi` con `affinamento.necessario` e, alla seconda, non eseguire un'altra ricerca ma chiudere con il reindirizzamento | `graph.py` (nodo strumenti) | test con modello finto che chiede 3 ricerche: la terza non parte |
 | **gg-4** | Tenere `SEZIONI_CORPUS` uguale a `SEZIONI` del server (le citazioni si riconoscono da lì) | `uscita.py` | se cambiano le sezioni del corpus, aggiornare entrambi |

@@ -350,7 +350,7 @@ Atteso: `6 passed`.
 
 ```powershell
 git add ingestion/requirements.txt ingestion/requirements-dev.txt ingestion/pytest.ini ingestion/ingestion/__init__.py ingestion/ingestion/localita.py ingestion/tests/test_localita.py
-git commit -m "feat(ingestion): elenco delle 20 località e normalizzazione dei nomi" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(ingestion): elenco delle 20 località e normalizzazione dei nomi"
 ```
 
 ---
@@ -445,7 +445,7 @@ Atteso: `5 passed`.
 
 ```powershell
 git add ingestion/ingestion/pulizia.py ingestion/tests/test_pulizia.py
-git commit -m "feat(ingestion): pulizia del testo estratto da Wikivoyage" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(ingestion): pulizia del testo estratto da Wikivoyage"
 ```
 
 ---
@@ -894,7 +894,7 @@ Atteso: `17 passed`.
 
 ```powershell
 git add ingestion/ingestion/chunking.py ingestion/tests/test_chunking.py
-git commit -m "feat(ingestion): chunking strutturale per sezione con fusione, split e overlap" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(ingestion): chunking strutturale per sezione con fusione, split e overlap"
 ```
 
 ---
@@ -1187,7 +1187,7 @@ Atteso: `10 passed`.
 
 ```powershell
 git add ingestion/ingestion/wikivoyage.py ingestion/tests/test_wikivoyage.py
-git commit -m "feat(ingestion): download delle pagine Wikivoyage con cache, pausa e backoff" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(ingestion): download delle pagine Wikivoyage con cache, pausa e backoff"
 ```
 
 ---
@@ -1336,7 +1336,7 @@ Atteso: `5 passed`.
 
 ```powershell
 git add ingestion/ingestion/embedding.py ingestion/tests/test_embedding.py
-git commit -m "feat(ingestion): client degli embedding compatibile OpenAI per LM Studio" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(ingestion): client degli embedding compatibile OpenAI per LM Studio"
 ```
 
 ---
@@ -1633,7 +1633,7 @@ Atteso: `8 passed`. Se `test_indicizza.py` fallisce per un attributo o una firma
 
 ```powershell
 git add ingestion/ingestion/payload.py ingestion/ingestion/indicizza.py ingestion/tests/test_payload.py ingestion/tests/test_indicizza.py
-git commit -m "feat(ingestion): payload dei chunk, ID deterministici e indicizzazione Qdrant" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(ingestion): payload dei chunk, ID deterministici e indicizzazione Qdrant"
 ```
 
 ---
@@ -2141,7 +2141,7 @@ RICERCA_FINTA=1
 
 ```powershell
 git add ingestion/ingestion/config.py ingestion/ingestion/__main__.py ingestion/Dockerfile ingestion/.dockerignore ingestion/tests/test_config.py ingestion/tests/test_main.py .env.example
-git commit -m "feat(ingestion): configurazione, CLI, immagine Docker e variabili .env" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(ingestion): configurazione, CLI, immagine Docker e variabili .env"
 ```
 
 ---
@@ -3143,7 +3143,7 @@ Atteso: `37 passed`; dopo la rimozione `git status` non mostra `ingestion/`. Se 
 
 ```powershell
 git add mcp_server/mcp_server/ricerca_qdrant.py mcp_server/tests/test_ricerca_qdrant.py
-git commit -m "feat(mcp_server): ricerca semantica su Qdrant via REST con filtri, soglia ed errori strutturati" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(mcp_server): ricerca semantica su Qdrant via REST con filtri, soglia ed errori strutturati"
 ```
 
 ---
@@ -3880,7 +3880,7 @@ Atteso: `14 passed`. Lo stesso criterio è in `docs/valutazione.md` (sezione "Cr
 ```powershell
 Set-Location $ric
 git add mcp_server/tests/verifica_retrieval.py mcp_server/tests/casi_retrieval.json mcp_server/tests/test_verifica_retrieval.py mcp_server/tests/verifica_uso_strumento.py mcp_server/tests/test_verifica_uso_strumento.py
-git commit -m "test(mcp_server): verifica del retrieval con casi di prova, fasce di pertinenza ed errori attesi" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "test(mcp_server): verifica del retrieval con casi di prova, fasce di pertinenza ed errori attesi"
 ```
 
 Se al passo precedente la soglia è cambiata per decisione dell'utente, committa anche `$rag\.env.example` con un messaggio proprio.
@@ -4071,11 +4071,11 @@ In `$rag\.env.example` imposta, solo se sono cambiati, `RAG_SCORE_THRESHOLD`, `C
 Set-Location $ric
 git add mcp_server/tests/casi_retrieval.json
 git add mcp_server/mcp_server/ricerca_qdrant.py mcp_server/tests/test_ricerca_qdrant.py   # solo se SEZIONI è cambiata
-git commit -m "test(mcp_server): 22 casi di prova su tutte le località" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "test(mcp_server): 22 casi di prova su tutte le località"
 Set-Location $rag
 git add .env.example
 git add ingestion/ingestion/chunking.py ingestion/ingestion/localita.py ingestion/tests   # solo i file effettivamente modificati
-git commit -m "feat(rag): corpus completo di 20 località e parametri tarati" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(rag): corpus completo di 20 località e parametri tarati"
 ```
 
 ---
@@ -4605,9 +4605,9 @@ Una riga su stderr per ogni chiamata: `strumento=<nome> argomenti=<...> esito=<o
 
 ```powershell
 git add mcp_server/mcp_server/server.py mcp_server/tests/test_server.py mcp_server/README.md
-git commit -m "feat(mcp_server): collega cerca_luoghi alla ricerca su Qdrant" -m "_ricerca_vera chiama ricerca_qdrant.cerca; test_ricerca_vera_assente è sostituito da tre test che non usano la rete; la descrizione dello strumento, la riga di log (chiamata_id) e il README descrivono variabili, sezioni valide, k e formato del record." -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(mcp_server): collega cerca_luoghi alla ricerca su Qdrant" -m "_ricerca_vera chiama ricerca_qdrant.cerca; test_ricerca_vera_assente è sostituito da tre test che non usano la rete; la descrizione dello strumento, la riga di log (chiamata_id) e il README descrivono variabili, sezioni valide, k e formato del record."
 git add backend/app/agent/uscita.py backend/app/agent/graph.py backend/app/agent/README.md backend/tests/agent/test_uscita.py backend/tests/agent/test_graph_ciclo.py
-git commit -m "feat(agent): tool_calls con id, orario e dettaglio della chiamata" -m "Ogni voce di tool_calls riporta l'id assegnato dal modello, l'orario di inizio (UTC) e il riepilogo del risultato (chiamata_id, n_risultati, punteggio_massimo, k)." -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "feat(agent): tool_calls con id, orario e dettaglio della chiamata" -m "Ogni voce di tool_calls riporta l'id assegnato dal modello, l'orario di inizio (UTC) e il riepilogo del risultato (chiamata_id, n_risultati, punteggio_massimo, k)."
 git log --oneline origin/dev/gg..rag-ricerca
 git format-patch origin/dev/gg..rag-ricerca -o "C:\Users\Marco\Desktop\ChatbotFVG\patch-ricerca"
 ```
@@ -4798,7 +4798,7 @@ Atteso: `65 passed` per l'ingestione; per `mcp_server` gli stessi risultati del 
 ```powershell
 Set-Location $rag
 git add README.md docs/valutazione.md docs/superpowers/specs/2026-11-30-rag-integrazione-design.md docs/superpowers/plans/2026-11-30-rag-integrazione.md
-git commit -m "docs: ingestione, verifica del retrieval e rapporto di valutazione del RAG" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+git commit -m "docs: ingestione, verifica del retrieval e rapporto di valutazione del RAG"
 ```
 
 Push, pull request e unione dei rami (`rag`, `rag-ricerca`, `dev/gg`, `dev/Tom`) solo su ordine esplicito dell'utente e secondo la strategia decisa nel Task 0; la descrizione di ogni PR deve elencare i file toccati, i comandi di verifica e i limiti noti. Pulizia opzionale: `docker rm -f qdrant-dev` e `git -C $rag worktree remove $ric` dopo l'unione.

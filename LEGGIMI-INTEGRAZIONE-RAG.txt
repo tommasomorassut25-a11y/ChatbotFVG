@@ -7,6 +7,7 @@ e le loro sessioni di Claude.
    - ingestion/README.md        come costruire l'indice Qdrant (i dati non sono nel repository)
    - REPORT-D-R.md              flusso domanda -> risposta, piano filtri (par. 5), lacune (par. 6)
    - docs/valutazione.md        risultati delle prove e limiti noti
+   Questi documenti sono nel ramo rag; il codice di agente e server MCP nel ramo rag-ricerca.
 
 2. PUNTI NEL CODICE DA SISTEMARE
    Ogni intervento richiesto e' marcato con un commento:  INTEGRAZIONE-RAG[<chi>-<n>]
@@ -15,7 +16,7 @@ e le loro sessioni di Claude.
    Il codice <chi>-<n> corrisponde alla voce omonima in docs/INTEGRAZIONE-RAG.md.
 
 3. AZIONI IN BREVE
-   gg-1   applicare le patch (ricerca, collegamento server MCP, agente) con git am, nell'ordine
+   gg-1   unire il ramo rag-ricerca in dev/gg (un commit sopra dev/gg: git merge --ff-only origin/rag-ricerca)
    gg-2   esporre filtri_proposti nel ritorno di rispondi()
    gg-3   imporre nel codice al massimo 1 affinamento per domanda
    gg-4   tenere SEZIONI_CORPUS (agente) uguale a SEZIONI (server)
