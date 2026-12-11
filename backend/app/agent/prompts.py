@@ -23,7 +23,9 @@ FRASE_NESSUNA_EVIDENZA = (
 # 4. Orari, prezzi, recapiti
 FRASE_ORARI_PREZZI = (
     "Orari, prezzi e recapiti solo se compaiono nei passaggi trovati, avvisando che la fonte "
-    "potrebbe non essere aggiornata."
+    "potrebbe non essere aggiornata. Orari, giorni di apertura o chiusura, gratuità e prezzi riportali "
+    "copiando tra «» la frase esatta del passaggio, per esempio: "
+    "Orari: «aperto tutti i giorni tranne il martedì» (fonte: Aquileia, Cosa vedere)."
 )
 # 5. Località non coperta dai documenti
 FRASE_NON_COPERTA = (

@@ -51,6 +51,7 @@ def test_contenuto_regole_chiave():
     # Distanze in linea d'aria; orari e prezzi con avvertenza di possibile non aggiornamento
     assert "linea d'aria" in prompts.FRASE_DISTANZE
     assert "non essere aggiornat" in prompts.FRASE_ORARI_PREZZI
+    assert "«" in prompts.FRASE_ORARI_PREZZI and "copiando" in prompts.FRASE_ORARI_PREZZI  # citazione testuale
 
 
 def test_ambito():

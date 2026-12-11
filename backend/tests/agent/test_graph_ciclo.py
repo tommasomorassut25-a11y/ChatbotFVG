@@ -40,6 +40,7 @@ def test_un_strumento(strumenti_finti):
     voce = stato["tool_calls"][0]
     assert (voce["nome"], voce["esito"]) == ("cerca_luoghi", "ok")
     assert voce["durata_ms"] >= 0
+    assert voce["id"] == "c1" and voce["eseguita_il"].endswith("Z")  # id assegnato dal modello, orario UTC
     assert stato["risultati_cerca"] and stato["risultati_cerca"][0]["risultati"]
     tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
     assert json.loads(tool_msg[0].content)["errore"] is None
@@ -61,8 +62,10 @@ def test_strumento_sconosciuto(strumenti_finti):
     # Strumento inesistente: ToolMessage d'errore argomento_non_valido, esito registrato
     llm = ModelloFinto([chiede("volo", {"da": "Trieste"}), AIMessage("Non posso prenotare voli.")])
     stato = esegui(llm, strumenti_finti.lista)
-    assert stato["tool_calls"][0] == {"nome": "volo", "argomenti": {"da": "Trieste"},
-                                      "esito": "argomento_non_valido", "durata_ms": stato["tool_calls"][0]["durata_ms"]}
+    voce = stato["tool_calls"][0]
+    assert voce == {"id": "c1", "nome": "volo", "argomenti": {"da": "Trieste"}, "esito": "argomento_non_valido",
+                    "durata_ms": voce["durata_ms"], "eseguita_il": voce["eseguita_il"], "dettaglio": None}
+    assert voce["eseguita_il"].endswith("Z")
     tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
     assert json.loads(tool_msg[0].content)["errore"] == "argomento_non_valido"
 

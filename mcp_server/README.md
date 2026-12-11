@@ -37,9 +37,18 @@ Tutte facoltative: una variabile assente o vuota prende il default. Un valore no
 | `METEO_LIMITE_GIORNALIERO` | `1000` | Richieste massime al giorno verso Open-Meteo |
 | `METEO_CONTATORE` | `dati/meteo_richieste.sqlite` | File SQLite del contatore (fuori da Git) |
 | `RICERCA_FINTA` | `1` | `1` = passaggi di prova; `0` = ricerca vera (Qdrant) |
+| `QDRANT_URL` | `http://qdrant:6333` | Qdrant (solo con `RICERCA_FINTA=0`) |
+| `QDRANT_COLLECTION` | `wikivoyage_fvg` | Collezione con i chunk Wikivoyage |
+| `EMBEDDING_BASE_URL` | `http://host.docker.internal:1234/v1` | Endpoint degli embedding (LM Studio) |
+| `EMBEDDING_MODEL` | `text-embedding-nomic-embed-text-v1.5` | Modello di embedding della query |
+| `EMBEDDING_QUERY_PREFIX` | `search_query:` | Prefisso di task della query (vuoto = modello senza prefissi) |
+| `RAG_SCORE_THRESHOLD` | `0.5` | Pavimento sul punteggio coseno: sotto, il passaggio si scarta; sopra non garantisce pertinenza |
+| `RAG_SOGLIA_ACCETTAZIONE` | `0.74` | Con località **e** sezione indicate, da questo punteggio massimo il risultato è accettato; altrimenti `affinamento.necessario` |
 
 **Attenzione:** con `RICERCA_FINTA=1` `cerca_luoghi` restituisce passaggi segnati `[DATO DI PROVA]`.
-Finché la ricerca su Qdrant non è collegata, `RICERCA_FINTA=0` restituisce `ricerca_non_disponibile`.
+Con `RICERCA_FINTA=0` interroga Qdrant: serve l'indice creato dall'ingestione (vedi il README della radice);
+se Qdrant o LM Studio non rispondono restituisce `ricerca_non_disponibile`. Il catalogo località → sezioni si legge
+da Qdrant al primo uso: dopo una reindicizzazione riavviare il server.
 
 ## Strumenti
 
@@ -74,19 +83,37 @@ snake_case) e `messaggio` (`null` o testo italiano). Gli errori sono risultati, 
   del geocoding. Il messaggio inizia con "Località di partenza: " o "Località di arrivo: ".
 
 ### `cerca_luoghi(query: str, localita: str = "", sezione: str = "", k: int = 5)`
-- Ricerca nelle guide Wikivoyage delle 20 località del corpus; `k` tra 1 e 10.
+- Ricerca nelle guide Wikivoyage delle 20 località del corpus; `k` tra 1 e 10: oltre 10 viene ridotto a 10
+  (sotto 1 portato a 1) e la riduzione è scritta nel `messaggio`; `k_richiesto` e `k_usato` dicono cosa è successo.
 - `localita` accetta anche nomi brevi univoci ("Cividale", "Lignano", "San Daniele", "Aurisina"),
   ricondotti al nome del corpus.
 - Risultato (formato del README del progetto, più `messaggio`):
 ```json
-{"risultati": [{"testo": "…", "localita": "Cividale del Friuli", "sezione": "Cosa vedere",
-  "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli", "punteggio": 0.83}],
- "errore": null, "messaggio": null}
+{"risultati": [{"id": "b82b8560-091a-51fb-91e2-6071c5f58b3d", "testo": "…", "localita": "Cividale del Friuli",
+  "titolo": "Cividale del Friuli", "sezione": "Cosa vedere", "sottosezione": null,
+  "url": "https://it.wikivoyage.org/wiki/Cividale_del_Friuli#Cosa_vedere",
+  "versione": 912378, "indice_chunk": 5, "punteggio": 0.83}],
+ "errore": null, "messaggio": null, "k_richiesto": 5, "k_usato": 5,
+ "affinamento": {"necessario": false, "motivo": null, "filtri_proposti": []},
+ "chiamata_id": "…", "eseguita_il": "2026-12-11T10:00:01Z", "n_risultati": 1, "punteggio_massimo": 0.83}
 ```
+Ogni record è un chunk: il testo più i suoi metadati (quelli salvati nel payload di Qdrant). La ricerca finta
+(`RICERCA_FINTA=1`) restituisce solo `testo`, `localita`, `sezione`, `url` e `punteggio` e non ha `affinamento`.
+- Piano filtri (`affinamento`): accettato (`necessario: false`) solo con località **e** sezione e punteggio massimo
+  ≥ `RAG_SOGLIA_ACCETTAZIONE`. Altrimenti `necessario: true` con `motivo` `senza_sezione`, `senza_localita` o
+  `sotto_soglia` e `filtri_proposti` = `[{"localita": …, "sezioni": [sezioni con passaggi]}]` (al massimo 3 località);
+  i passaggi restano nel risultato. Sezione che la località non ha → `nessun_risultato` con `filtri_proposti`.
 - Errori: `nessun_risultato`, `localita_non_coperta`, `ricerca_non_disponibile`, `argomento_non_valido`.
-- La ricerca vera va scritta in un file a parte (es. `mcp_server/ricerca_qdrant.py`) con la stessa firma
-  `cerca(query, localita, sezione, k) -> dict` e chiamata da `_ricerca_vera` in `mcp_server/server.py`.
+- `sezione` accetta i nomi delle sezioni del corpus, senza distinzione di maiuscole: Da sapere, Come orientarsi,
+  Come arrivare, Come spostarsi, Cosa vedere, Cosa fare, Eventi e feste, Acquisti, Come divertirsi, Dove mangiare,
+  Dove alloggiare, Sicurezza, Come restare in contatto, Nei dintorni, Informazioni utili. "Da vedere" è accettato
+  come sinonimo di "Cosa vedere". Una sezione sconosciuta restituisce `argomento_non_valido` con l'elenco di quelle valide.
+- Con `RICERCA_FINTA=0` la ricerca è `mcp_server/ricerca_qdrant.py` (`cerca(query, localita, sezione, k) -> dict`,
+  mai eccezioni), chiamata da `_ricerca_vera` in `mcp_server/server.py`; usa solo httpx (nessuna dipendenza in più).
   `mcp_server/ricerca.py` resta la ricerca finta, usata dai test e con `RICERCA_FINTA=1`.
+- `ricerca_qdrant.cerca` accetta in coda due filtri facoltativi, che `cerca_luoghi` non espone (la firma concordata
+  non cambia): `versione` (intero, identificativo di revisione della pagina) e `tipo_documento` (oggi solo
+  `guida_turistica`). Valori non validi restituiscono `argomento_non_valido` con l'elenco di quelli ammessi.
 
 ### Geocoding (comune a `meteo` e `distanza`)
 Solo luoghi abitati (niente aeroporti), solo `admin1 = REGIONE` e coordinate nel riquadro del FVG;
@@ -113,5 +140,6 @@ I test non usano la rete: le risposte del geocoding sono salvate in `tests/dati/
 
 ## Log
 
-Una riga su stderr per ogni chiamata: `strumento=<nome> argomenti=<...> esito=<ok|codice> durata_ms=<n>`,
+Una riga su stderr per ogni chiamata: `strumento=<nome> argomenti=<...> esito=<ok|codice> durata_ms=<n>`
+(per `cerca_luoghi` anche `chiamata_id=<uuid>`, lo stesso del risultato),
 più una riga per ogni richiesta a Open-Meteo.

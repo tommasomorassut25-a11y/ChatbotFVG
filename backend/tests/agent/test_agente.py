@@ -14,7 +14,8 @@ from app.agent.graph import TESTO_SERVIZI_NON_DISPONIBILI, DecisioneRouter
 from tests.agent.conftest import ModelloFinto
 
 IMPOSTAZIONI = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "0", "RIASSUNTO_ATTIVO": "0"})
-CHIAVI = {"content", "sources", "tool_calls", "error", "riassunto", "messaggi_riassunti"}
+CHIAVI = {"content", "sources", "tool_calls", "error", "riassunto", "messaggi_riassunti", "citazioni_non_valide",
+          "dati_non_trovati", "fatti_critici_non_citati"}
 
 
 class Fabbrica:
@@ -54,6 +55,17 @@ def test_rispondi_formato(strumenti_finti):
     assert r["tool_calls"][0]["nome"] == "cerca_luoghi" and r["tool_calls"][0]["durata_ms"] >= 0
     assert r["error"] is None
     assert (r["riassunto"], r["messaggi_riassunti"]) == (None, 0)
+    assert r["citazioni_non_valide"] == [] and r["dati_non_trovati"] == [] and r["fatti_critici_non_citati"] == []
+
+
+def test_rispondi_segnala_citazioni_inventate_e_toglie_fonti_non_citate(strumenti_finti):
+    # Lacune 5a e 6a: fonti solo se citate; citazioni senza passaggio restituito nel campo diagnostico
+    fabbrica = Fabbrica([AIMessage("", tool_calls=[{"name": "cerca_luoghi", "args": {"query": "cosa vedere"},
+                                                    "id": "c1"}]),
+                         AIMessage("Il castello (Gorizia, Cosa vedere).")])
+    r = chiama([{"role": "user", "content": "Cosa vedere a Gorizia?"}], fabbrica, strumenti_finti.lista)
+    assert r["sources"] == []
+    assert r["citazioni_non_valide"] == ["Gorizia, Cosa vedere"]
 
 
 def test_messaggi_riassunti_scartati(strumenti_finti):

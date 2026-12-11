@@ -4,7 +4,7 @@ import json
 import re
 import sys
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal, TypedDict
 
 import openai
@@ -294,7 +294,9 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         richiesta = _ultimo_ai(stato["messages"])
         nuovi, voci, cerca = [], list(stato.get("tool_calls", [])), list(stato.get("risultati_cerca", []))
         for chiamata in richiesta.tool_calls:
+            # INTEGRAZIONE-RAG[gg-3]: imporre qui al massimo 1 affinamento per domanda (oggi è solo nel testo) (docs/INTEGRAZIONE-RAG.md).
             nome, argomenti = chiamata["name"], chiamata.get("args") or {}
+            eseguita_il = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             inizio = time.monotonic()
             strumento = per_nome.get(nome)
             if strumento is None:
@@ -309,10 +311,11 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
                                  "messaggio": f"Errore durante l'esecuzione di {nome}: servizio non disponibile "
                                               f"({type(e).__name__}). Non riprovare con altri argomenti."}
             durata = int((time.monotonic() - inizio) * 1000)
-            voci.append(voce_tool_call(nome, argomenti, risultato, durata))
+            voce = voce_tool_call(nome, argomenti, risultato, durata, chiamata.get("id"), eseguita_il)
+            voci.append(voce)
             if nome == "cerca_luoghi" and esito(risultato) == "ok":
                 cerca.append(risultato)
-            log("strumenti", f"nome={nome} esito={esito(risultato)} durata_ms={durata}")
+            log("strumenti", f"id={voce['id']} nome={nome} esito={esito(risultato)} durata_ms={durata}")
             per_modello = _con_citazioni(risultato) if nome == "cerca_luoghi" else risultato
             nuovi.append(ToolMessage(content=json.dumps(per_modello, ensure_ascii=False),
                                      tool_call_id=chiamata["id"], name=nome))

@@ -1,0 +1,873 @@
+[
+  {
+    "id": "P1",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Dove posso mangiare piatti tipici a Trieste?",
+    "localita": "Trieste",
+    "attese": [
+      {
+        "localita": "Trieste",
+        "sezione": "Dove mangiare"
+      }
+    ]
+  },
+  {
+    "id": "P2",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Cosa visitare nei dintorni di Trieste?",
+    "localita": "Trieste",
+    "attese": [
+      {
+        "localita": "Trieste",
+        "sezione": "Nei dintorni"
+      }
+    ]
+  },
+  {
+    "id": "P3",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Come raggiungo Udine in treno?",
+    "localita": "Udine",
+    "attese": [
+      {
+        "localita": "Udine",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P4",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Dove posso dormire a Udine?",
+    "localita": "Udine",
+    "attese": [
+      {
+        "localita": "Udine",
+        "sezione": "Dove alloggiare"
+      }
+    ]
+  },
+  {
+    "id": "P5",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa c'è da visitare a Pordenone?",
+    "localita": "Pordenone",
+    "attese": [
+      {
+        "localita": "Pordenone",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P6",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Quali eventi si tengono a Pordenone?",
+    "localita": "Pordenone",
+    "attese": [
+      {
+        "localita": "Pordenone",
+        "sezione": "Eventi e feste"
+      }
+    ]
+  },
+  {
+    "id": "P7",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Qual è la storia di Gorizia?",
+    "localita": "Gorizia",
+    "attese": [
+      {
+        "localita": "Gorizia",
+        "sezione": "Da sapere"
+      }
+    ]
+  },
+  {
+    "id": "P8",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Come si arriva a Gorizia?",
+    "localita": "Gorizia",
+    "attese": [
+      {
+        "localita": "Gorizia",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P9",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Qual è la storia di Cividale del Friuli?",
+    "localita": "Cividale del Friuli",
+    "attese": [
+      {
+        "localita": "Cividale del Friuli",
+        "sezione": "Da sapere"
+      }
+    ]
+  },
+  {
+    "id": "P10",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Quali feste si celebrano a Cividale?",
+    "localita": "Cividale del Friuli",
+    "attese": [
+      {
+        "localita": "Cividale del Friuli",
+        "sezione": "Eventi e feste"
+      }
+    ]
+  },
+  {
+    "id": "P11",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Dove mangiare ad Aquileia?",
+    "localita": "Aquileia",
+    "attese": [
+      {
+        "localita": "Aquileia",
+        "sezione": "Dove mangiare"
+      }
+    ]
+  },
+  {
+    "id": "P12",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Cosa vedere vicino ad Aquileia?",
+    "localita": "Aquileia",
+    "attese": [
+      {
+        "localita": "Aquileia",
+        "sezione": "Nei dintorni"
+      }
+    ]
+  },
+  {
+    "id": "P13",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa vedere a Grado?",
+    "localita": "Grado",
+    "attese": [
+      {
+        "localita": "Grado",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P14",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Dove alloggiare a Grado?",
+    "localita": "Grado",
+    "attese": [
+      {
+        "localita": "Grado",
+        "sezione": "Dove alloggiare"
+      }
+    ]
+  },
+  {
+    "id": "P15",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Come si arriva a Lignano Sabbiadoro?",
+    "localita": "Lignano Sabbiadoro",
+    "attese": [
+      {
+        "localita": "Lignano Sabbiadoro",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P16",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Cosa fare a Lignano Sabbiadoro?",
+    "localita": "Lignano Sabbiadoro",
+    "attese": [
+      {
+        "localita": "Lignano Sabbiadoro",
+        "sezione": "Cosa fare"
+      }
+    ]
+  },
+  {
+    "id": "P17",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Perché Palmanova ha la forma di una stella?",
+    "localita": "Palmanova",
+    "attese": [
+      {
+        "localita": "Palmanova",
+        "sezione": "Da sapere"
+      },
+      {
+        "localita": "Palmanova",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P18",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Come arrivare a Palmanova?",
+    "localita": "Palmanova",
+    "attese": [
+      {
+        "localita": "Palmanova",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P19",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Dove comprare il prosciutto a San Daniele?",
+    "localita": "San Daniele del Friuli",
+    "attese": [
+      {
+        "localita": "San Daniele del Friuli",
+        "sezione": "Acquisti"
+      },
+      {
+        "localita": "San Daniele del Friuli",
+        "sezione": "Dove mangiare"
+      }
+    ]
+  },
+  {
+    "id": "P20",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Cosa vedere a San Daniele del Friuli?",
+    "localita": "San Daniele del Friuli",
+    "attese": [
+      {
+        "localita": "San Daniele del Friuli",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P21",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa è successo a Venzone con il terremoto?",
+    "localita": "Venzone",
+    "attese": [
+      {
+        "localita": "Venzone",
+        "sezione": "Da sapere"
+      },
+      {
+        "localita": "Venzone",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P22",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Dove si mangia a Venzone?",
+    "localita": "Venzone",
+    "attese": [
+      {
+        "localita": "Venzone",
+        "sezione": "Dove mangiare"
+      }
+    ]
+  },
+  {
+    "id": "P23",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa visitare a Gemona del Friuli?",
+    "localita": "Gemona del Friuli",
+    "attese": [
+      {
+        "localita": "Gemona del Friuli",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P24",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Ristoranti a Gemona",
+    "localita": "Gemona del Friuli",
+    "attese": [
+      {
+        "localita": "Gemona del Friuli",
+        "sezione": "Dove mangiare"
+      }
+    ]
+  },
+  {
+    "id": "P25",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa vedere a Tarvisio?",
+    "localita": "Tarvisio",
+    "attese": [
+      {
+        "localita": "Tarvisio",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P26",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Come arrivare a Tarvisio?",
+    "localita": "Tarvisio",
+    "attese": [
+      {
+        "localita": "Tarvisio",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P27",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Come si raggiunge Sauris in auto?",
+    "localita": "Sauris",
+    "attese": [
+      {
+        "localita": "Sauris",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P28",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Dove mangiare a Sauris?",
+    "localita": "Sauris",
+    "attese": [
+      {
+        "localita": "Sauris",
+        "sezione": "Dove mangiare"
+      }
+    ]
+  },
+  {
+    "id": "P29",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa vedere a Spilimbergo?",
+    "localita": "Spilimbergo",
+    "attese": [
+      {
+        "localita": "Spilimbergo",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P30",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Per cosa è famosa Spilimbergo?",
+    "localita": "Spilimbergo",
+    "attese": [
+      {
+        "localita": "Spilimbergo",
+        "sezione": "Da sapere"
+      },
+      {
+        "localita": "Spilimbergo",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P31",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa visitare a Sacile?",
+    "localita": "Sacile",
+    "attese": [
+      {
+        "localita": "Sacile",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P32",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Come arrivare a Sacile?",
+    "localita": "Sacile",
+    "attese": [
+      {
+        "localita": "Sacile",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P33",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Come si arriva a Duino?",
+    "localita": "Duino-Aurisina",
+    "attese": [
+      {
+        "localita": "Duino-Aurisina",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P34",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Cosa comprare a Duino-Aurisina?",
+    "localita": "Duino-Aurisina",
+    "attese": [
+      {
+        "localita": "Duino-Aurisina",
+        "sezione": "Acquisti"
+      }
+    ]
+  },
+  {
+    "id": "P35",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa vedere a Muggia?",
+    "localita": "Muggia",
+    "attese": [
+      {
+        "localita": "Muggia",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P36",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Come arrivare a Muggia da Trieste?",
+    "localita": "Muggia",
+    "attese": [
+      {
+        "localita": "Muggia",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "P37",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa visitare a Tolmezzo?",
+    "localita": "Tolmezzo",
+    "attese": [
+      {
+        "localita": "Tolmezzo",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P38",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Dove dormire a Tolmezzo?",
+    "localita": "Tolmezzo",
+    "attese": [
+      {
+        "localita": "Tolmezzo",
+        "sezione": "Dove alloggiare"
+      }
+    ]
+  },
+  {
+    "id": "P39",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "taratura",
+    "query": "Cosa vedere a Valvasone?",
+    "localita": "Valvasone Arzene",
+    "attese": [
+      {
+        "localita": "Valvasone Arzene",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "P40",
+    "etichetta": "pertinente",
+    "gruppo": "P",
+    "meta": "tenuta",
+    "query": "Quali feste ci sono a Valvasone Arzene?",
+    "localita": "Valvasone Arzene",
+    "attese": [
+      {
+        "localita": "Valvasone Arzene",
+        "sezione": "Eventi e feste"
+      }
+    ]
+  },
+  {
+    "id": "E1",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "taratura",
+    "query": "Come si cucina il risotto ai funghi?"
+  },
+  {
+    "id": "E2",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "tenuta",
+    "query": "Qual è la formula dell'area del cerchio?"
+  },
+  {
+    "id": "E3",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "taratura",
+    "query": "Chi ha vinto i Mondiali di calcio 2006?"
+  },
+  {
+    "id": "E4",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "tenuta",
+    "query": "Come si rinnova il passaporto italiano?"
+  },
+  {
+    "id": "E5",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "taratura",
+    "query": "Quanto dista la Luna dalla Terra?"
+  },
+  {
+    "id": "E6",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "tenuta",
+    "query": "Come si installa Python su Windows?"
+  },
+  {
+    "id": "E7",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "taratura",
+    "query": "Quali sono i sintomi dell'influenza?"
+  },
+  {
+    "id": "E8",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "tenuta",
+    "query": "Come si calcola il codice fiscale?"
+  },
+  {
+    "id": "E9",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "taratura",
+    "query": "Che tempo farà domani?"
+  },
+  {
+    "id": "E10",
+    "etichetta": "estranea",
+    "gruppo": "A",
+    "meta": "tenuta",
+    "query": "Traduci \"buongiorno\" in tedesco"
+  },
+  {
+    "id": "E11",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Cosa vedere a Venezia in un giorno?"
+  },
+  {
+    "id": "E12",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "tenuta",
+    "query": "Come arrivare a Cortina d'Ampezzo?"
+  },
+  {
+    "id": "E13",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Dove mangiare a Bologna?"
+  },
+  {
+    "id": "E14",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "tenuta",
+    "query": "Quali musei visitare a Firenze?"
+  },
+  {
+    "id": "E15",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Dove dormire a Lubiana?"
+  },
+  {
+    "id": "E16",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "tenuta",
+    "query": "Come si arriva a Salisburgo in treno?"
+  },
+  {
+    "id": "E17",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Spiagge più belle della Sardegna"
+  },
+  {
+    "id": "E18",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "tenuta",
+    "query": "Cosa vedere a Verona?"
+  },
+  {
+    "id": "E19",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Orari del Duomo di Milano"
+  },
+  {
+    "id": "E20",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "tenuta",
+    "query": "Piste da sci in Trentino"
+  },
+  {
+    "id": "E21",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Cosa visitare a Bled?"
+  },
+  {
+    "id": "E22",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "tenuta",
+    "query": "Cosa fare a Jesolo?"
+  },
+  {
+    "id": "E23",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Dove parcheggiare a Padova?"
+  },
+  {
+    "id": "E24",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "tenuta",
+    "query": "Eventi a Roma a dicembre"
+  },
+  {
+    "id": "E25",
+    "etichetta": "estranea",
+    "gruppo": "B",
+    "meta": "taratura",
+    "query": "Cosa vedere a Napoli?"
+  },
+  {
+    "id": "E26",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Orari dell'anagrafe del Comune di Udine",
+    "localita": "Udine"
+  },
+  {
+    "id": "E27",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "tenuta",
+    "query": "Quanto costa l'IMU a Trieste?",
+    "localita": "Trieste"
+  },
+  {
+    "id": "E28",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Risultati della Triestina in campionato",
+    "localita": "Trieste"
+  },
+  {
+    "id": "E29",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "tenuta",
+    "query": "Farmacie di turno a Pordenone stasera",
+    "localita": "Pordenone"
+  },
+  {
+    "id": "E30",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Come iscriversi all'università di Udine?",
+    "localita": "Udine"
+  },
+  {
+    "id": "E31",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "tenuta",
+    "query": "Prezzo delle case in vendita a Grado",
+    "localita": "Grado"
+  },
+  {
+    "id": "E32",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Orari del medico di base a Gorizia",
+    "localita": "Gorizia"
+  },
+  {
+    "id": "E33",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "tenuta",
+    "query": "Come pagare una multa presa a Lignano",
+    "localita": "Lignano Sabbiadoro"
+  },
+  {
+    "id": "E34",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Offerte di lavoro a Tarvisio",
+    "localita": "Tarvisio"
+  },
+  {
+    "id": "E35",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "tenuta",
+    "query": "Calendario della raccolta differenziata a Palmanova",
+    "localita": "Palmanova"
+  },
+  {
+    "id": "E36",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Quando si riunisce il consiglio comunale di Sacile?",
+    "localita": "Sacile"
+  },
+  {
+    "id": "E37",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "tenuta",
+    "query": "Come aprire una partita IVA a Spilimbergo",
+    "localita": "Spilimbergo"
+  },
+  {
+    "id": "E38",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Orari della posta a Muggia",
+    "localita": "Muggia"
+  },
+  {
+    "id": "E39",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "tenuta",
+    "query": "Scuole elementari a Tolmezzo",
+    "localita": "Tolmezzo"
+  },
+  {
+    "id": "E40",
+    "etichetta": "estranea",
+    "gruppo": "C",
+    "meta": "taratura",
+    "query": "Previsioni meteo a Sauris per domani",
+    "localita": "Sauris"
+  }
+]

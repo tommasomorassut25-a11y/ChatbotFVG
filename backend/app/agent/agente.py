@@ -12,7 +12,7 @@ from app.agent.adattatore_mcp import carica_strumenti
 from app.agent.config import Impostazioni, carica_impostazioni
 from app.agent.graph import build_graph, log
 from app.agent.llm import build_llm
-from app.agent.uscita import raccogli_fonti
+from app.agent.uscita import citazioni_non_valide, dati_non_trovati, fatti_critici_non_citati, raccogli_fonti
 
 # Messaggi d'errore leggibili (restituiti in `error` e in `content`)
 ERRORE_CONNESSIONE = "LM Studio non raggiungibile: verificare che il server sia avviato su LLM_BASE_URL."
@@ -63,11 +63,17 @@ def _normalizza_riassunto(riassunto, messaggi_riassunti) -> tuple[str, int]:
     return riassunto, messaggi_riassunti
 
 
+# INTEGRAZIONE-RAG[gg-2]: aggiungere qui `filtri_proposti` (dall'ultima ricerca da affinare) (docs/INTEGRAZIONE-RAG.md).
+# INTEGRAZIONE-RAG[Tom-1]: le chiavi diagnostiche nuove vanno salvate con il messaggio dell'assistente (docs/INTEGRAZIONE-RAG.md).
 def _uscita(content: str, riassunto: str | None, messaggi_riassunti: int, error: str | None = None,
-            sources: list | None = None, tool_calls: list | None = None) -> dict:
-    # Ritorno di rispondi() con le chiavi esatte del contratto
+            sources: list | None = None, tool_calls: list | None = None,
+            citazioni: list | None = None, dati: list | None = None, fatti: list | None = None) -> dict:
+    # Ritorno di rispondi() con le chiavi esatte del contratto; citazioni_non_valide, dati_non_trovati e
+    # fatti_critici_non_citati sono solo diagnostica (fedeltà ai documenti, regole esatte)
     return {"content": content, "sources": sources or [], "tool_calls": tool_calls or [], "error": error,
-            "riassunto": riassunto or None, "messaggi_riassunti": messaggi_riassunti}
+            "riassunto": riassunto or None, "messaggi_riassunti": messaggi_riassunti,
+            "citazioni_non_valide": citazioni or [], "dati_non_trovati": dati or [],
+            "fatti_critici_non_citati": fatti or []}
 
 
 def _converti(messaggi) -> list:
@@ -151,7 +157,17 @@ def rispondi(messaggi: list[dict], riassunto: str | None = None, messaggi_riassu
         log("agente", f"errore interno: {type(e).__name__}: {str(e)[:300]}")
         errore = ERRORE_INTERNO.format(tipo=type(e).__name__)
     else:
+        cerca = stato.get("risultati_cerca", [])
+        citazioni = citazioni_non_valide(stato["risposta"], cerca)
+        if citazioni:
+            log("agente", f"citazioni senza passaggio restituito: {citazioni}")
+        dati = dati_non_trovati(stato["risposta"], cerca)
+        if dati:
+            log("agente", f"dati puntuali non trovati nei passaggi: {dati}")
+        fatti = fatti_critici_non_citati(stato["risposta"], cerca)
+        if fatti:
+            log("agente", f"fatti critici non citati testualmente: {fatti}")
         return _uscita(stato["risposta"], stato.get("riassunto"), stato.get("messaggi_riassunti", 0),
-                       sources=raccogli_fonti(stato.get("risultati_cerca", [])),
-                       tool_calls=stato.get("tool_calls", []))
+                       sources=raccogli_fonti(cerca, stato["risposta"]),
+                       tool_calls=stato.get("tool_calls", []), citazioni=citazioni, dati=dati, fatti=fatti)
     return _uscita(errore, riassunto, messaggi_riassunti, error=errore)
