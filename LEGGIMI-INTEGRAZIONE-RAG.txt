@@ -1,0 +1,42 @@
+LEGGIMI - INTEGRAZIONE DELLA PARTE RAG (ChatbotFVG)
+Stato al 2026-12-11. Destinatari: gg (agente e server MCP), Tom (backend, database, interfaccia, stack)
+e le loro sessioni di Claude.
+
+1. DA LEGGERE PRIMA DI TOCCARE backend/, mcp_server/ O LO STACK
+   - docs/INTEGRAZIONE-RAG.md   azioni per gg e per Tom, contratti, verifiche (documento principale)
+   - ingestion/README.md        come costruire l'indice Qdrant (i dati non sono nel repository)
+   - REPORT-D-R.md              flusso domanda -> risposta, piano filtri (par. 5), lacune (par. 6)
+   - docs/valutazione.md        risultati delle prove e limiti noti
+
+2. PUNTI NEL CODICE DA SISTEMARE
+   Ogni intervento richiesto e' marcato con un commento:  INTEGRAZIONE-RAG[<chi>-<n>]
+   Cercarli con:   grep -rn "INTEGRAZIONE-RAG\[" .
+   (oppure git grep -n "INTEGRAZIONE-RAG\[" dopo il commit dei file)
+   Il codice <chi>-<n> corrisponde alla voce omonima in docs/INTEGRAZIONE-RAG.md.
+
+3. AZIONI IN BREVE
+   gg-1   applicare le patch (ricerca, collegamento server MCP, agente) con git am, nell'ordine
+   gg-2   esporre filtri_proposti nel ritorno di rispondi()
+   gg-3   imporre nel codice al massimo 1 affinamento per domanda
+   gg-4   tenere SEZIONI_CORPUS (agente) uguale a SEZIONI (server)
+   gg-5   prove reali dell'agente con RICERCA_FINTA=0
+   Tom-1  salvare nel DB le chiavi nuove di rispondi() e i campi nuovi di tool_calls
+   Tom-2  mostrare filtri_proposti come scelte cliccabili (localita', poi sezione)
+   Tom-3  restart: unless-stopped per qdrant; RICERCA_FINTA=0; riavviare mcp_server dopo ogni reindicizzazione
+   Tom-4  prima ingestione: docker compose --profile ingestion run --rm ingestion (serve WIKI_USER_AGENT)
+   Tom-5  rimando dal README della radice a docs/INTEGRAZIONE-RAG.md
+
+4. NOVITA' DEL CONTRATTO (dettagli in docs/INTEGRAZIONE-RAG.md, par. 1)
+   - cerca_luoghi: firma invariata; il risultato ha in piu' "affinamento" {necessario, motivo, filtri_proposti}.
+     Accettato solo con localita' E sezione e punteggio >= 0,74 (RAG_SOGLIA_ACCETTAZIONE).
+   - rispondi(): tre chiavi nuove di sola diagnostica:
+     citazioni_non_valide, dati_non_trovati, fatti_critici_non_citati (liste; vuote = nessun problema).
+   - tool_calls: ogni voce ha in piu' id, eseguita_il, dettaglio.
+
+5. DA NON CAMBIARE SENZA RIPARLARNE
+   - firma e formato di cerca_luoghi;
+   - regola di accettazione (la soglia 0,74 e' un segnale per affinare, non una garanzia di pertinenza);
+   - reranker e giudice LLM: esclusi per scelta (pertinenza con filtri esatti).
+
+6. DECISIONI APERTE DEL TEAM
+   WIKI_USER_AGENT; modello di chat del gruppo; ordine dei merge in main.

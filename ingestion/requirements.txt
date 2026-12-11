@@ -1,0 +1,7 @@
+# Dipendenze dell'ingestione (immagine python:3.11-slim). Versioni fissate: quelle con cui sono stati eseguiti i test.
+# httpx è la stessa versione del server MCP (mcp_server/requirements.txt); l'extra http2 serve per it.wikivoyage
+# (Wikimedia blocca le richieste httpx in HTTP/1.1, vedi ingestion/wikivoyage.py::crea_client_http).
+# qdrant-client 1.12.x: stessa versione minore del server (qdrant/qdrant:v1.12.4 nel compose); con altre versioni
+# il client segnala un'incompatibilità.
+httpx[http2]==0.28.1
+qdrant-client==1.12.2
