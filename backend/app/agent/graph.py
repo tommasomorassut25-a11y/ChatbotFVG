@@ -315,6 +315,11 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         for chiamata in richiesta.tool_calls:
             # INTEGRAZIONE-RAG[gg-3]: imporre qui al massimo 1 affinamento per domanda (oggi è solo nel testo) (docs/INTEGRAZIONE-RAG.md).
             nome, argomenti = chiamata["name"], chiamata.get("args") or {}
+            domanda = _ultima_domanda(stato["messages"])
+            if nome == "cerca_luoghi" and argomenti.get("query") and domanda.strip():
+                # Il modello piccolo passa spesso parole chiave: con la domanda intera i punteggi sono più alti
+                # (misurato il 2026-12-12: +0,07–0,17); località e sezione restano quelle scelte dal modello
+                argomenti = {**argomenti, "query": domanda}
             eseguita_il = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             inizio = time.monotonic()
             strumento = per_nome.get(nome)

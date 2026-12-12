@@ -156,3 +156,15 @@ def test_al_massimo_un_affinamento_per_domanda(strumenti_finti):
     assert terzo["filtri_proposti"] == filtri
     assert len(stato["risultati_cerca"]) == 2
     assert stato["risposta"] == "Non ho trovato abbastanza: scegli una sezione."
+
+def test_cerca_luoghi_riceve_la_domanda_intera(strumenti_finti):
+    # Il modello piccolo passa parole chiave ("Cosa vedere"): la ricerca usa la domanda intera dell'utente,
+    # che dà punteggi più alti; località e sezione restano quelle scelte dal modello
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "Cosa vedere", "localita": "Cividale del Friuli",
+                                                "sezione": "Cosa vedere"}),
+                        AIMessage("Il Tempietto Longobardo.")])
+    stato = esegui(llm, strumenti_finti.lista, "Cosa vedere a Cividale del Friuli?")
+    _, argomenti = strumenti_finti.chiamate[0]
+    assert argomenti["query"] == "Cosa vedere a Cividale del Friuli?"
+    assert (argomenti["localita"], argomenti["sezione"]) == ("Cividale del Friuli", "Cosa vedere")
+    assert stato["tool_calls"][0]["argomenti"]["query"] == "Cosa vedere a Cividale del Friuli?"
