@@ -40,6 +40,7 @@ def test_un_strumento(strumenti_finti):
     voce = stato["tool_calls"][0]
     assert (voce["nome"], voce["esito"]) == ("cerca_luoghi", "ok")
     assert voce["durata_ms"] >= 0
+    assert voce["id"] == "c1" and voce["eseguita_il"].endswith("Z")  # id assegnato dal modello, orario UTC
     assert stato["risultati_cerca"] and stato["risultati_cerca"][0]["risultati"]
     tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
     assert json.loads(tool_msg[0].content)["errore"] is None
@@ -61,8 +62,10 @@ def test_strumento_sconosciuto(strumenti_finti):
     # Strumento inesistente: ToolMessage d'errore argomento_non_valido, esito registrato
     llm = ModelloFinto([chiede("volo", {"da": "Trieste"}), AIMessage("Non posso prenotare voli.")])
     stato = esegui(llm, strumenti_finti.lista)
-    assert stato["tool_calls"][0] == {"nome": "volo", "argomenti": {"da": "Trieste"},
-                                      "esito": "argomento_non_valido", "durata_ms": stato["tool_calls"][0]["durata_ms"]}
+    voce = stato["tool_calls"][0]
+    assert voce == {"id": "c1", "nome": "volo", "argomenti": {"da": "Trieste"}, "esito": "argomento_non_valido",
+                    "durata_ms": voce["durata_ms"], "eseguita_il": voce["eseguita_il"], "dettaglio": None}
+    assert voce["eseguita_il"].endswith("Z")
     tool_msg = [m for m in llm.chiamate[1] if isinstance(m, ToolMessage)]
     assert json.loads(tool_msg[0].content)["errore"] == "argomento_non_valido"
 
@@ -130,3 +133,84 @@ def test_passaggi_con_citazione_pronta(strumenti_finti):
     passaggio = json.loads(tool_msg[0].content)["risultati"][0]
     assert passaggio["cita_come"] == "Cividale del Friuli, Cosa vedere"
     assert "cita_come" not in stato["risultati_cerca"][0]["risultati"][0]  # le fonti restano quelle originali
+
+
+def test_al_massimo_un_affinamento_per_domanda(strumenti_finti):
+    # INTEGRAZIONE-RAG[gg-3]: dopo 2 ricerche con affinamento.necessario la terza non parte;
+    # al modello torna un errore con i filtri proposti da offrire all'utente
+    filtri = [{"localita": "Cividale del Friuli", "sezioni": ["Cosa vedere", "Dove mangiare"]}]
+    strumenti_finti.risposte["cerca_luoghi"] = {
+        **strumenti_finti.risposte["cerca_luoghi"],
+        "affinamento": {"necessario": True, "motivo": "senza_sezione", "filtri_proposti": filtri}}
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "Cosa vedere a Cividale?"}, "c1"),
+                        chiede("cerca_luoghi", {"query": "Cosa vedere a Cividale?",
+                                                "localita": "Cividale del Friuli"}, "c2"),
+                        chiede("cerca_luoghi", {"query": "Cosa vedere a Cividale?",
+                                                "localita": "Cividale del Friuli", "sezione": "Cosa vedere"}, "c3"),
+                        AIMessage("Non ho trovato abbastanza: scegli una sezione.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert [n for n, _ in strumenti_finti.chiamate] == ["cerca_luoghi", "cerca_luoghi"]
+    assert [v["esito"] for v in stato["tool_calls"]] == ["ok", "ok", "limite_affinamento"]
+    terzo = json.loads([m for m in llm.chiamate[3] if isinstance(m, ToolMessage)][-1].content)
+    assert terzo["errore"] == "limite_affinamento"
+    assert terzo["filtri_proposti"] == filtri
+    assert len(stato["risultati_cerca"]) == 2
+    assert stato["risposta"] == "Non ho trovato abbastanza: scegli una sezione."
+
+def test_cerca_luoghi_riceve_la_domanda_intera(strumenti_finti):
+    # Il modello piccolo passa parole chiave ("Cosa vedere"): la ricerca usa la domanda intera dell'utente,
+    # che dà punteggi più alti; località e sezione restano quelle scelte dal modello
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "Cosa vedere", "localita": "Cividale del Friuli",
+                                                "sezione": "Cosa vedere"}),
+                        AIMessage("Il Tempietto Longobardo.")])
+    stato = esegui(llm, strumenti_finti.lista, "Cosa vedere a Cividale del Friuli?")
+    _, argomenti = strumenti_finti.chiamate[0]
+    assert argomenti["query"] == "Cosa vedere a Cividale del Friuli?"
+    assert (argomenti["localita"], argomenti["sezione"]) == ("Cividale del Friuli", "Cosa vedere")
+    assert stato["tool_calls"][0]["argomenti"]["query"] == "Cosa vedere a Cividale del Friuli?"
+
+
+def test_affinamenti_contati_per_localita(strumenti_finti):
+    # Domanda su due località: le 2 ricerche da affinare su Grado non bloccano Lignano; la terza su Grado sì
+    strumenti_finti.risposte["cerca_luoghi"] = {
+        **strumenti_finti.risposte["cerca_luoghi"],
+        "affinamento": {"necessario": True, "motivo": "senza_sezione", "filtri_proposti": []}}
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "q", "localita": "Grado"}, "c1"),
+                        chiede("cerca_luoghi", {"query": "q", "localita": "Grado", "sezione": "Cosa vedere"}, "c2"),
+                        chiede("cerca_luoghi", {"query": "q", "localita": "Lignano Sabbiadoro"}, "c3"),
+                        chiede("cerca_luoghi", {"query": "q", "localita": "grado", "sezione": "Cosa fare"}, "c4"),
+                        AIMessage("Scegli una sezione per Grado e per Lignano.")])
+    stato = esegui(llm, strumenti_finti.lista, "Cosa vedere a Grado e cosa fare a Lignano Sabbiadoro?")
+    assert [a["localita"] for _, a in strumenti_finti.chiamate] == ["Grado", "Grado", "Lignano Sabbiadoro"]
+    assert [v["esito"] for v in stato["tool_calls"]] == ["ok", "ok", "ok", "limite_affinamento"]
+
+
+def test_sezione_dedotta_dalla_domanda_se_il_modello_non_la_passa(strumenti_finti):
+    # Senza sezione la ricerca non può essere accettata: il codice la deduce dalle parole della domanda
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "orari museo", "localita": "Sauris"}),
+                        AIMessage("Orari del museo.")])
+    esegui(llm, strumenti_finti.lista, "Quali sono gli orari del museo di Sauris?")
+    _, argomenti = strumenti_finti.chiamate[0]
+    assert (argomenti["localita"], argomenti["sezione"]) == ("Sauris", "Cosa vedere")
+
+
+def test_sezione_del_modello_non_cambia(strumenti_finti):
+    # Se il modello passa una sezione, resta la sua
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "q", "localita": "Grado", "sezione": "Cosa fare"}),
+                        AIMessage("Ok.")])
+    esegui(llm, strumenti_finti.lista, "Cosa vedere a Grado?")
+    assert strumenti_finti.chiamate[0][1]["sezione"] == "Cosa fare"
+
+
+def test_sezione_non_dedotta_senza_parole_note(strumenti_finti):
+    # Nessuna parola riconosciuta: la sezione resta vuota (deciderà l'affinamento)
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "q", "localita": "Grado"}), AIMessage("Ok.")])
+    esegui(llm, strumenti_finti.lista, "Parlami di Grado")
+    assert strumenti_finti.chiamate[0][1]["sezione"] == ""
+
+
+def test_sezioni_dedotte_esistono_nel_corpus():
+    # Ogni sezione dedotta deve essere un nome esatto delle sezioni del corpus
+    from app.agent.graph import SEZIONI_DA_PAROLE
+    from app.agent.uscita import SEZIONI_CORPUS
+    assert {sezione for sezione, _ in SEZIONI_DA_PAROLE} <= set(SEZIONI_CORPUS)

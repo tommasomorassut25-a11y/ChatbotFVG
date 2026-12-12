@@ -67,12 +67,43 @@ def test_cerca_luoghi_via_mcp():
     assert len(r["risultati"]) >= 1
 
 
-def test_ricerca_vera_assente(monkeypatch):
-    # Con RICERCA_FINTA=0 e senza la ricerca di Marco: ricerca_non_disponibile
+def test_ricerca_vera_con_servizi_irraggiungibili(monkeypatch):
+    # RICERCA_FINTA=0 con Qdrant e LM Studio su una porta chiusa: ricerca_non_disponibile, mai eccezioni
     monkeypatch.setenv("RICERCA_FINTA", "0")
+    monkeypatch.setenv("QDRANT_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("EMBEDDING_BASE_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setattr("mcp_server.ricerca_qdrant._istanza", None)
     r = chiama("cerca_luoghi", {"query": "cosa vedere"})
     assert r["errore"] == "ricerca_non_disponibile"
     assert r["risultati"] == []
+    assert r["messaggio"]
+
+
+def test_ricerca_vera_passa_gli_argomenti_a_ricerca_qdrant(monkeypatch):
+    # Con RICERCA_FINTA=0 _ricerca_vera chiama ricerca_qdrant.cerca con gli stessi argomenti
+    chiamate = []
+
+    def finta(query, localita, sezione, k):
+        chiamate.append((query, localita, sezione, k))
+        return {"risultati": [], "errore": "nessun_risultato", "messaggio": "Nessun passaggio."}
+
+    monkeypatch.setenv("RICERCA_FINTA", "0")
+    monkeypatch.setattr("mcp_server.ricerca_qdrant.cerca", finta)
+    r = chiama("cerca_luoghi", {"query": "dove mangiare", "localita": "Cividale", "sezione": "Dove mangiare", "k": 3})
+    assert chiamate == [("dove mangiare", "Cividale", "Dove mangiare", 3)]
+    assert r["errore"] == "nessun_risultato"
+
+
+def test_log_della_ricerca_vera_riporta_la_chiamata(monkeypatch, capsys):
+    # La riga di log di cerca_luoghi porta lo stesso chiamata_id del risultato (anche in caso di errore)
+    monkeypatch.setenv("RICERCA_FINTA", "0")
+    monkeypatch.setenv("QDRANT_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("EMBEDDING_BASE_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setattr("mcp_server.ricerca_qdrant._istanza", None)
+    r = chiama("cerca_luoghi", {"query": "cosa vedere"})
+    righe = [x for x in capsys.readouterr().err.splitlines() if "strumento=cerca_luoghi" in x]
+    assert len(righe) == 1
+    assert f"chiamata_id={r['chiamata_id']}" in righe[0]
 
 
 def test_log_una_riga(capsys):

@@ -78,7 +78,10 @@ r = rispondi(messaggi, riassunto=None, messaggi_riassunti=0)
 ```json
 {"content": "markdown…",
  "sources": [{"documento": "Cividale del Friuli", "sezione": "Cosa vedere", "url": "…"}],
- "tool_calls": [{"nome": "cerca_luoghi", "argomenti": {"query": "…"}, "esito": "ok", "durata_ms": 412}],
+ "tool_calls": [{"id": "call_1", "nome": "cerca_luoghi", "argomenti": {"query": "…"}, "esito": "ok", "durata_ms": 412,
+                  "eseguita_il": "2026-11-24T12:00:01Z",
+                  "dettaglio": {"chiamata_id": "…", "n_risultati": 5, "punteggio_massimo": 0.78, "k_richiesto": 5, "k_usato": 5,
+                                "affinamento_necessario": false}}],
  "error": null,
  "riassunto": null,
  "messaggi_riassunti": 0}

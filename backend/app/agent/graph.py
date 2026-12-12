@@ -4,7 +4,8 @@ import json
 import re
 import sys
 import time
-from datetime import date
+import unicodedata
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal, TypedDict
 
 import openai
@@ -22,6 +23,26 @@ from app.agent.uscita import analizza_risultato, esito, voce_tool_call
 ARGOMENTO_NON_VALIDO = "argomento_non_valido"
 # Codice per le eccezioni durante l'esecuzione di uno strumento (es. server MCP caduto), spec §6.2
 ECCEZIONE_STRUMENTO = "eccezione"
+# Ricerca non eseguita perché l'affinamento della domanda è già stato tentato (INTEGRAZIONE-RAG gg-3)
+LIMITE_AFFINAMENTO = "limite_affinamento"
+# Ricerche con affinamento.necessario ammesse per località in una domanda: la prima più un solo affinamento
+MAX_RICERCHE_DA_AFFINARE = 2
+# Sezione Wikivoyage dedotta dalle parole della domanda quando il modello non la passa a cerca_luoghi
+# (senza sezione la ricerca non può essere accettata). Inizi di parola, senza accenti; vince la prima riga
+# che corrisponde. I nomi devono essere quelli esatti di SEZIONI_CORPUS (verificato da un test).
+SEZIONI_DA_PAROLE = (
+    ("Dove mangiare", ("mangia", "ristorant", "trattori", "osteri", "pranz", "cena", "cenare", "cucin", "piatt")),
+    ("Dove alloggiare", ("dormi", "allogg", "hotel", "albergh", "campegg", "pernott")),
+    ("Come arrivare", ("arriva", "raggiung", "treno", "treni", "aereo", "aeroport", "stazion")),
+    ("Come spostarsi", ("spostar", "spostam", "parchegg", "bici")),
+    ("Eventi e feste", ("event", "festa", "feste", "festival", "sagr", "carneval", "concert")),
+    ("Acquisti", ("acquist", "comprar", "negoz", "mercat", "souvenir")),
+    ("Come divertirsi", ("divert", "discotec", "notturn")),
+    ("Sicurezza", ("sicur", "pericol")),
+    ("Nei dintorni", ("dintorn",)),
+    ("Cosa fare", ("fare", "escursion", "sentier", "sciare", "attivita", "spiagg", "nuotar")),
+    ("Cosa vedere", ("veder", "visita", "museo", "musei", "monument", "chies", "castell", "duomo", "attrazion")),
+)
 # Server del modello giù o lento: nessun secondo tentativo nei nodi ausiliari, l'errore va a rispondi()
 # (il secondo tentativo serve per un output malformato, non per un server che non risponde)
 ERRORI_SERVER_MODELLO = (openai.APITimeoutError, openai.APIConnectionError)
@@ -99,6 +120,49 @@ def _testo(messaggio) -> str:
 def _errore_argomenti(messaggio: str) -> dict:
     # Risultato d'errore per strumento sconosciuto o argomenti non validi
     return {"errore": ARGOMENTO_NON_VALIDO, "messaggio": messaggio}
+
+
+def _sezione_dalla_domanda(domanda: str) -> str:
+    # Prima sezione di SEZIONI_DA_PAROLE con una parola della domanda che inizia come una delle sue; "" se nessuna
+    senza_accenti = "".join(c for c in unicodedata.normalize("NFKD", domanda) if not unicodedata.combining(c))
+    parole = re.findall(r"[a-z]+", senza_accenti.lower())
+    for sezione, inizi in SEZIONI_DA_PAROLE:
+        if any(p.startswith(inizi) for p in parole):
+            return sezione
+    return ""
+
+
+def _chiave_localita(nome: str) -> str:
+    # Forma di confronto del nome di una località
+    return (nome or "").strip().casefold()
+
+
+def _da_affinare(voci: list[dict], cerca: list[dict], localita: str) -> list[dict]:
+    # Risultati di cerca_luoghi della domanda che chiedono un affinamento per `localita`. Una ricerca conta
+    # per la località passata come argomento; senza località, per quelle dei suoi filtri_proposti.
+    # `cerca` contiene, nell'ordine, i risultati delle voci cerca_luoghi con esito ok.
+    voci_ok = [v for v in voci if v["nome"] == "cerca_luoghi" and v["esito"] == "ok"]
+    trovati = []
+    for voce, risultato in zip(voci_ok, cerca):
+        affinamento = risultato.get("affinamento")
+        if not (isinstance(affinamento, dict) and affinamento.get("necessario")):
+            continue
+        argomento = _chiave_localita(voce["argomenti"].get("localita", ""))
+        chiavi = {argomento} if argomento else {
+            _chiave_localita(f.get("localita", "")) for f in affinamento.get("filtri_proposti") or []
+            if isinstance(f, dict)}
+        if _chiave_localita(localita) in chiavi:
+            trovati.append(risultato)
+    return trovati
+
+
+def _limite_affinamento(da_affinare: list[dict]) -> dict:
+    # Risultato al posto di una ricerca oltre il limite: niente nuova ricerca, l'utente sceglie tra i filtri
+    return {"errore": LIMITE_AFFINAMENTO,
+            "messaggio": "Hai già ripetuto la ricerca una volta: non cercare ancora. Di' all'utente cosa non hai "
+                         "trovato, non inventare, e proponigli le scelte di filtri_proposti (località, poi sezione) "
+                         "perché scelga lui.",
+            "filtri_proposti": da_affinare[-1]["affinamento"].get("filtri_proposti") or []}
 
 
 def _con_citazioni(risultato: dict) -> dict:
@@ -294,10 +358,26 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
         richiesta = _ultimo_ai(stato["messages"])
         nuovi, voci, cerca = [], list(stato.get("tool_calls", [])), list(stato.get("risultati_cerca", []))
         for chiamata in richiesta.tool_calls:
+            # INTEGRAZIONE-RAG[gg-3]: imporre qui al massimo 1 affinamento per domanda (oggi è solo nel testo) (docs/INTEGRAZIONE-RAG.md).
             nome, argomenti = chiamata["name"], chiamata.get("args") or {}
+            domanda = _ultima_domanda(stato["messages"])
+            if nome == "cerca_luoghi" and argomenti.get("query") and domanda.strip():
+                # Il modello piccolo passa spesso parole chiave: con la domanda intera i punteggi sono più alti
+                # (misurato il 2026-12-12: +0,07–0,17); località e sezione restano quelle scelte dal modello
+                argomenti = {**argomenti, "query": domanda}
+                if not str(argomenti.get("sezione") or "").strip():
+                    # Senza sezione la ricerca non può essere accettata: la si deduce dalle parole della domanda
+                    sezione = _sezione_dalla_domanda(domanda)
+                    if sezione:
+                        argomenti = {**argomenti, "sezione": sezione}
+            eseguita_il = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             inizio = time.monotonic()
             strumento = per_nome.get(nome)
-            if strumento is None:
+            da_affinare = (_da_affinare(voci, cerca, argomenti.get("localita", ""))
+                           if nome == "cerca_luoghi" else [])
+            if len(da_affinare) >= MAX_RICERCHE_DA_AFFINARE:
+                risultato = _limite_affinamento(da_affinare)
+            elif strumento is None:
                 risultato = _errore_argomenti(f"Strumento sconosciuto: '{nome}'. Disponibili: {', '.join(per_nome)}.")
             else:
                 try:
@@ -309,10 +389,11 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
                                  "messaggio": f"Errore durante l'esecuzione di {nome}: servizio non disponibile "
                                               f"({type(e).__name__}). Non riprovare con altri argomenti."}
             durata = int((time.monotonic() - inizio) * 1000)
-            voci.append(voce_tool_call(nome, argomenti, risultato, durata))
+            voce = voce_tool_call(nome, argomenti, risultato, durata, chiamata.get("id"), eseguita_il)
+            voci.append(voce)
             if nome == "cerca_luoghi" and esito(risultato) == "ok":
                 cerca.append(risultato)
-            log("strumenti", f"nome={nome} esito={esito(risultato)} durata_ms={durata}")
+            log("strumenti", f"id={voce['id']} nome={nome} esito={esito(risultato)} durata_ms={durata}")
             per_modello = _con_citazioni(risultato) if nome == "cerca_luoghi" else risultato
             nuovi.append(ToolMessage(content=json.dumps(per_modello, ensure_ascii=False),
                                      tool_call_id=chiamata["id"], name=nome))

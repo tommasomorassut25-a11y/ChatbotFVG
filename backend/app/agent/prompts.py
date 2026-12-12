@@ -16,6 +16,11 @@ FRASE_FONTI = (
     "per esempio (fonte: Grado, Cosa vedere): "
     "cita il documento, non il nome dello strumento."
 )
+# 2b. Uso di cerca_luoghi (il modello piccolo omette spesso la sezione o la ricerca nelle domande combinate)
+FRASE_RICERCA = (
+    "Quando chiami cerca_luoghi passa sempre la località e la sezione (es. \"Cosa vedere\", \"Dove mangiare\", "
+    "\"Come arrivare\"). Se la domanda chiede sia il tempo sia luoghi o attività, usa entrambi gli strumenti, meteo e cerca_luoghi."
+)
 # 3. Assenza di evidenze
 FRASE_NESSUNA_EVIDENZA = (
     "Se i risultati non contengono l'informazione richiesta, dillo chiaramente: non inventare nulla."
@@ -23,7 +28,9 @@ FRASE_NESSUNA_EVIDENZA = (
 # 4. Orari, prezzi, recapiti
 FRASE_ORARI_PREZZI = (
     "Orari, prezzi e recapiti solo se compaiono nei passaggi trovati, avvisando che la fonte "
-    "potrebbe non essere aggiornata."
+    "potrebbe non essere aggiornata. Orari, giorni di apertura o chiusura, gratuità e prezzi riportali "
+    "copiando tra «» la frase esatta del passaggio, per esempio: "
+    "Orari: «aperto tutti i giorni tranne il martedì» (fonte: Aquileia, Cosa vedere)."
 )
 # 5. Località non coperta dai documenti
 FRASE_NON_COPERTA = (
@@ -87,7 +94,7 @@ def data_in_italiano(oggi: date) -> str:
 def costruisci_system_prompt(oggi: date, riassunto: str, strumenti_disponibili: bool) -> str:
     # Prompt di sistema completo: regole, data di oggi, eventuale riassunto
     frasi = [
-        FRASE_RUOLO, FRASE_FONTI, FRASE_NESSUNA_EVIDENZA, FRASE_ORARI_PREZZI, FRASE_NON_COPERTA,
+        FRASE_RUOLO, FRASE_FONTI, FRASE_RICERCA, FRASE_NESSUNA_EVIDENZA, FRASE_ORARI_PREZZI, FRASE_NON_COPERTA,
         FRASE_METEO_NON_DISPONIBILE, FRASE_DISTANZE, FRASE_FUORI_REGIONE, FRASE_CHIARIMENTO,
         FRASE_RIFORMULA, FRASE_RIASSUNTO, FRASE_DATA, FRASE_NON_UFFICIALE, FRASE_FUORI_AMBITO,
     ]

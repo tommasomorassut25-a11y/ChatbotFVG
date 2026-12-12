@@ -14,7 +14,8 @@ from app.agent.graph import TESTO_SERVIZI_NON_DISPONIBILI, DecisioneRouter
 from tests.agent.conftest import ModelloFinto
 
 IMPOSTAZIONI = carica_impostazioni({"LLM_MODEL": "m", "REVISORE_ATTIVO": "0", "RIASSUNTO_ATTIVO": "0"})
-CHIAVI = {"content", "sources", "tool_calls", "error", "riassunto", "messaggi_riassunti"}
+CHIAVI = {"content", "sources", "tool_calls", "error", "riassunto", "messaggi_riassunti", "citazioni_non_valide",
+          "dati_non_trovati", "fatti_critici_non_citati", "filtri_proposti"}
 
 
 class Fabbrica:
@@ -54,6 +55,17 @@ def test_rispondi_formato(strumenti_finti):
     assert r["tool_calls"][0]["nome"] == "cerca_luoghi" and r["tool_calls"][0]["durata_ms"] >= 0
     assert r["error"] is None
     assert (r["riassunto"], r["messaggi_riassunti"]) == (None, 0)
+    assert r["citazioni_non_valide"] == [] and r["dati_non_trovati"] == [] and r["fatti_critici_non_citati"] == []
+
+
+def test_rispondi_segnala_citazioni_inventate_e_toglie_fonti_non_citate(strumenti_finti):
+    # Lacune 5a e 6a: fonti solo se citate; citazioni senza passaggio restituito nel campo diagnostico
+    fabbrica = Fabbrica([AIMessage("", tool_calls=[{"name": "cerca_luoghi", "args": {"query": "cosa vedere"},
+                                                    "id": "c1"}]),
+                         AIMessage("Il castello (Gorizia, Cosa vedere).")])
+    r = chiama([{"role": "user", "content": "Cosa vedere a Gorizia?"}], fabbrica, strumenti_finti.lista)
+    assert r["sources"] == []
+    assert r["citazioni_non_valide"] == ["Gorizia, Cosa vedere"]
 
 
 def test_messaggi_riassunti_scartati(strumenti_finti):
@@ -263,3 +275,37 @@ def test_entro_il_timeout_totale(strumenti_finti):
     r = rispondi([{"role": "user", "content": "Ciao"}], impostazioni=imp, llm_factory=Fabbrica([AIMessage("Ok.")]),
                  caricatore_strumenti=caricatore_lento(strumenti_finti.lista, 0.01))
     assert (r["content"], r["error"]) == ("Ok.", None)
+
+
+def test_rispondi_filtri_proposti_dopo_affinamento_fallito(strumenti_finti):
+    # INTEGRAZIONE-RAG[gg-2]: l'ultima ricerca chiede un affinamento → filtri_proposti nel ritorno per l'interfaccia
+    filtri = [{"localita": "Cividale del Friuli", "sezioni": ["Cosa vedere", "Dove mangiare"]}]
+    strumenti_finti.risposte["cerca_luoghi"] = {
+        **strumenti_finti.risposte["cerca_luoghi"],
+        "affinamento": {"necessario": True, "motivo": "senza_sezione", "filtri_proposti": filtri}}
+    fabbrica = Fabbrica([AIMessage("", tool_calls=[{"name": "cerca_luoghi", "args": {"query": "cosa vedere"},
+                                                    "id": "c1"}]),
+                         AIMessage("Quale sezione ti interessa?")])
+    r = chiama([{"role": "user", "content": "Cosa c'è a Cividale?"}], fabbrica, strumenti_finti.lista)
+    assert r["filtri_proposti"] == filtri
+
+
+def test_rispondi_filtri_proposti_da_nessun_risultato(strumenti_finti):
+    # INTEGRAZIONE-RAG[gg-2]: nessun_risultato con filtri_proposti al primo livello → stessi filtri nel ritorno
+    filtri = [{"localita": "Sauris", "sezioni": ["Cosa vedere"]}]
+    strumenti_finti.risposte["cerca_luoghi"] = {"errore": "nessun_risultato", "messaggio": "Nessun passaggio.",
+                                                "filtri_proposti": filtri}
+    fabbrica = Fabbrica([AIMessage("", tool_calls=[{"name": "cerca_luoghi", "args": {"query": "terme"},
+                                                    "id": "c1"}]),
+                         AIMessage("Non ho trovato nulla sulle terme a Sauris.")])
+    r = chiama([{"role": "user", "content": "Terme a Sauris?"}], fabbrica, strumenti_finti.lista)
+    assert r["filtri_proposti"] == filtri
+
+
+def test_rispondi_filtri_proposti_vuoti_se_ricerca_accettata(strumenti_finti):
+    # INTEGRAZIONE-RAG[gg-2]: ricerca accettata (o nessuna ricerca) → filtri_proposti vuoto
+    fabbrica = Fabbrica([AIMessage("", tool_calls=[{"name": "cerca_luoghi", "args": {"query": "cosa vedere"},
+                                                    "id": "c1"}]),
+                         AIMessage("Il Tempietto Longobardo (Cividale del Friuli, Cosa vedere).")])
+    r = chiama([{"role": "user", "content": "Cosa vedere a Cividale?"}], fabbrica, strumenti_finti.lista)
+    assert r["filtri_proposti"] == []
