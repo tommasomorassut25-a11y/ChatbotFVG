@@ -173,3 +173,20 @@ def test_raccogli_fonti_ignora_errori():
     con_errore = {"risultati": [_passaggio("Grado", "Cosa vedere")], "errore": "nessun_risultato"}
     malformato = {"risultati": "niente", "errore": None}
     assert raccogli_fonti([con_errore, malformato, {"errore": None}]) == []
+
+
+def test_sezioni_corpus_uguali_a_quelle_del_server():
+    # INTEGRAZIONE-RAG[gg-4]: SEZIONI_CORPUS deve restare uguale a SEZIONI di mcp_server/mcp_server/ricerca_qdrant.py
+    import ast
+    from pathlib import Path
+
+    from app.agent.uscita import SEZIONI_CORPUS
+
+    percorso = Path(__file__).resolve().parents[3] / "mcp_server" / "mcp_server" / "ricerca_qdrant.py"
+    if not percorso.exists():
+        pytest.skip("mcp_server/ non presente (es. immagine Docker del backend)")
+    albero = ast.parse(percorso.read_text(encoding="utf-8"))
+    valori = [nodo.value for nodo in albero.body
+              if isinstance(nodo, ast.AnnAssign) and getattr(nodo.target, "id", None) == "SEZIONI"]
+    assert len(valori) == 1, "SEZIONI non trovata in ricerca_qdrant.py"
+    assert SEZIONI_CORPUS == ast.literal_eval(valori[0])
