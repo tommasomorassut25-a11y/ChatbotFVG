@@ -22,6 +22,10 @@ from app.agent.uscita import analizza_risultato, esito, voce_tool_call
 ARGOMENTO_NON_VALIDO = "argomento_non_valido"
 # Codice per le eccezioni durante l'esecuzione di uno strumento (es. server MCP caduto), spec §6.2
 ECCEZIONE_STRUMENTO = "eccezione"
+# Ricerca non eseguita perché l'affinamento della domanda è già stato tentato (INTEGRAZIONE-RAG gg-3)
+LIMITE_AFFINAMENTO = "limite_affinamento"
+# Ricerche con affinamento.necessario ammesse per domanda: la prima più un solo affinamento
+MAX_RICERCHE_DA_AFFINARE = 2
 # Server del modello giù o lento: nessun secondo tentativo nei nodi ausiliari, l'errore va a rispondi()
 # (il secondo tentativo serve per un output malformato, non per un server che non risponde)
 ERRORI_SERVER_MODELLO = (openai.APITimeoutError, openai.APIConnectionError)
@@ -99,6 +103,21 @@ def _testo(messaggio) -> str:
 def _errore_argomenti(messaggio: str) -> dict:
     # Risultato d'errore per strumento sconosciuto o argomenti non validi
     return {"errore": ARGOMENTO_NON_VALIDO, "messaggio": messaggio}
+
+
+def _da_affinare(cerca: list[dict]) -> list[dict]:
+    # Risultati di cerca_luoghi della domanda che chiedono un affinamento
+    return [r for r in cerca
+            if isinstance(r.get("affinamento"), dict) and r["affinamento"].get("necessario")]
+
+
+def _limite_affinamento(da_affinare: list[dict]) -> dict:
+    # Risultato al posto di una ricerca oltre il limite: niente nuova ricerca, l'utente sceglie tra i filtri
+    return {"errore": LIMITE_AFFINAMENTO,
+            "messaggio": "Hai già ripetuto la ricerca una volta: non cercare ancora. Di' all'utente cosa non hai "
+                         "trovato, non inventare, e proponigli le scelte di filtri_proposti (località, poi sezione) "
+                         "perché scelga lui.",
+            "filtri_proposti": da_affinare[-1]["affinamento"].get("filtri_proposti") or []}
 
 
 def _con_citazioni(risultato: dict) -> dict:
@@ -299,7 +318,10 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
             eseguita_il = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             inizio = time.monotonic()
             strumento = per_nome.get(nome)
-            if strumento is None:
+            da_affinare = _da_affinare(cerca) if nome == "cerca_luoghi" else []
+            if len(da_affinare) >= MAX_RICERCHE_DA_AFFINARE:
+                risultato = _limite_affinamento(da_affinare)
+            elif strumento is None:
                 risultato = _errore_argomenti(f"Strumento sconosciuto: '{nome}'. Disponibili: {', '.join(per_nome)}.")
             else:
                 try:

@@ -133,3 +133,26 @@ def test_passaggi_con_citazione_pronta(strumenti_finti):
     passaggio = json.loads(tool_msg[0].content)["risultati"][0]
     assert passaggio["cita_come"] == "Cividale del Friuli, Cosa vedere"
     assert "cita_come" not in stato["risultati_cerca"][0]["risultati"][0]  # le fonti restano quelle originali
+
+
+def test_al_massimo_un_affinamento_per_domanda(strumenti_finti):
+    # INTEGRAZIONE-RAG[gg-3]: dopo 2 ricerche con affinamento.necessario la terza non parte;
+    # al modello torna un errore con i filtri proposti da offrire all'utente
+    filtri = [{"localita": "Cividale del Friuli", "sezioni": ["Cosa vedere", "Dove mangiare"]}]
+    strumenti_finti.risposte["cerca_luoghi"] = {
+        **strumenti_finti.risposte["cerca_luoghi"],
+        "affinamento": {"necessario": True, "motivo": "senza_sezione", "filtri_proposti": filtri}}
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "Cosa vedere a Cividale?"}, "c1"),
+                        chiede("cerca_luoghi", {"query": "Cosa vedere a Cividale?",
+                                                "localita": "Cividale del Friuli"}, "c2"),
+                        chiede("cerca_luoghi", {"query": "Cosa vedere a Cividale?",
+                                                "localita": "Cividale del Friuli", "sezione": "Cosa vedere"}, "c3"),
+                        AIMessage("Non ho trovato abbastanza: scegli una sezione.")])
+    stato = esegui(llm, strumenti_finti.lista)
+    assert [n for n, _ in strumenti_finti.chiamate] == ["cerca_luoghi", "cerca_luoghi"]
+    assert [v["esito"] for v in stato["tool_calls"]] == ["ok", "ok", "limite_affinamento"]
+    terzo = json.loads([m for m in llm.chiamate[3] if isinstance(m, ToolMessage)][-1].content)
+    assert terzo["errore"] == "limite_affinamento"
+    assert terzo["filtri_proposti"] == filtri
+    assert len(stato["risultati_cerca"]) == 2
+    assert stato["risposta"] == "Non ho trovato abbastanza: scegli una sezione."
