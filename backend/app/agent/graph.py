@@ -24,7 +24,7 @@ ARGOMENTO_NON_VALIDO = "argomento_non_valido"
 ECCEZIONE_STRUMENTO = "eccezione"
 # Ricerca non eseguita perché l'affinamento della domanda è già stato tentato (INTEGRAZIONE-RAG gg-3)
 LIMITE_AFFINAMENTO = "limite_affinamento"
-# Ricerche con affinamento.necessario ammesse per domanda: la prima più un solo affinamento
+# Ricerche con affinamento.necessario ammesse per località in una domanda: la prima più un solo affinamento
 MAX_RICERCHE_DA_AFFINARE = 2
 # Server del modello giù o lento: nessun secondo tentativo nei nodi ausiliari, l'errore va a rispondi()
 # (il secondo tentativo serve per un output malformato, non per un server che non risponde)
@@ -105,10 +105,28 @@ def _errore_argomenti(messaggio: str) -> dict:
     return {"errore": ARGOMENTO_NON_VALIDO, "messaggio": messaggio}
 
 
-def _da_affinare(cerca: list[dict]) -> list[dict]:
-    # Risultati di cerca_luoghi della domanda che chiedono un affinamento
-    return [r for r in cerca
-            if isinstance(r.get("affinamento"), dict) and r["affinamento"].get("necessario")]
+def _chiave_localita(nome: str) -> str:
+    # Forma di confronto del nome di una località
+    return (nome or "").strip().casefold()
+
+
+def _da_affinare(voci: list[dict], cerca: list[dict], localita: str) -> list[dict]:
+    # Risultati di cerca_luoghi della domanda che chiedono un affinamento per `localita`. Una ricerca conta
+    # per la località passata come argomento; senza località, per quelle dei suoi filtri_proposti.
+    # `cerca` contiene, nell'ordine, i risultati delle voci cerca_luoghi con esito ok.
+    voci_ok = [v for v in voci if v["nome"] == "cerca_luoghi" and v["esito"] == "ok"]
+    trovati = []
+    for voce, risultato in zip(voci_ok, cerca):
+        affinamento = risultato.get("affinamento")
+        if not (isinstance(affinamento, dict) and affinamento.get("necessario")):
+            continue
+        argomento = _chiave_localita(voce["argomenti"].get("localita", ""))
+        chiavi = {argomento} if argomento else {
+            _chiave_localita(f.get("localita", "")) for f in affinamento.get("filtri_proposti") or []
+            if isinstance(f, dict)}
+        if _chiave_localita(localita) in chiavi:
+            trovati.append(risultato)
+    return trovati
 
 
 def _limite_affinamento(da_affinare: list[dict]) -> dict:
@@ -323,7 +341,8 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
             eseguita_il = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             inizio = time.monotonic()
             strumento = per_nome.get(nome)
-            da_affinare = _da_affinare(cerca) if nome == "cerca_luoghi" else []
+            da_affinare = (_da_affinare(voci, cerca, argomenti.get("localita", ""))
+                           if nome == "cerca_luoghi" else [])
             if len(da_affinare) >= MAX_RICERCHE_DA_AFFINARE:
                 risultato = _limite_affinamento(da_affinare)
             elif strumento is None:

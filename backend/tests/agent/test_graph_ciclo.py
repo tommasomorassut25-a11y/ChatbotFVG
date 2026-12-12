@@ -168,3 +168,18 @@ def test_cerca_luoghi_riceve_la_domanda_intera(strumenti_finti):
     assert argomenti["query"] == "Cosa vedere a Cividale del Friuli?"
     assert (argomenti["localita"], argomenti["sezione"]) == ("Cividale del Friuli", "Cosa vedere")
     assert stato["tool_calls"][0]["argomenti"]["query"] == "Cosa vedere a Cividale del Friuli?"
+
+
+def test_affinamenti_contati_per_localita(strumenti_finti):
+    # Domanda su due località: le 2 ricerche da affinare su Grado non bloccano Lignano; la terza su Grado sì
+    strumenti_finti.risposte["cerca_luoghi"] = {
+        **strumenti_finti.risposte["cerca_luoghi"],
+        "affinamento": {"necessario": True, "motivo": "senza_sezione", "filtri_proposti": []}}
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "q", "localita": "Grado"}, "c1"),
+                        chiede("cerca_luoghi", {"query": "q", "localita": "Grado", "sezione": "Cosa vedere"}, "c2"),
+                        chiede("cerca_luoghi", {"query": "q", "localita": "Lignano Sabbiadoro"}, "c3"),
+                        chiede("cerca_luoghi", {"query": "q", "localita": "grado", "sezione": "Cosa fare"}, "c4"),
+                        AIMessage("Scegli una sezione per Grado e per Lignano.")])
+    stato = esegui(llm, strumenti_finti.lista, "Cosa vedere a Grado e cosa fare a Lignano Sabbiadoro?")
+    assert [a["localita"] for _, a in strumenti_finti.chiamate] == ["Grado", "Grado", "Lignano Sabbiadoro"]
+    assert [v["esito"] for v in stato["tool_calls"]] == ["ok", "ok", "ok", "limite_affinamento"]
