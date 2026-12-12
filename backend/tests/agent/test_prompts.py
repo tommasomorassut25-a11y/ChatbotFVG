@@ -17,7 +17,7 @@ def test_tutte_le_frasi_esistono():
     attese = {"FRASE_RUOLO", "FRASE_FONTI", "FRASE_NESSUNA_EVIDENZA", "FRASE_ORARI_PREZZI", "FRASE_NON_COPERTA",
               "FRASE_METEO_NON_DISPONIBILE", "FRASE_DISTANZE", "FRASE_FUORI_REGIONE", "FRASE_CHIARIMENTO",
               "FRASE_RIFORMULA", "FRASE_RIASSUNTO", "FRASE_DATA", "FRASE_NON_UFFICIALE", "FRASE_SENZA_STRUMENTI",
-              "FRASE_FUORI_AMBITO"}
+              "FRASE_FUORI_AMBITO", "FRASE_RICERCA"}
     assert set(FRASI) == attese
     assert all(isinstance(v, str) and v.strip() for v in FRASI.values())
 
@@ -82,3 +82,9 @@ def test_ambito_domande_sulla_conversazione():
     a = carica_ambito()
     assert "ricordare" in a["significati"]["itinerario"]
     assert "Ricordami dove vado sabato e che tempo farà." in a["esempi_in_ambito"]
+
+
+def test_regola_ricerca_con_localita_e_sezione():
+    # Il modello piccolo omette spesso la sezione e, nelle domande combinate, la ricerca dei luoghi
+    assert "località e la sezione" in prompts.FRASE_RICERCA
+    assert "meteo e cerca_luoghi" in prompts.FRASE_RICERCA

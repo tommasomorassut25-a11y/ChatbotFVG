@@ -183,3 +183,34 @@ def test_affinamenti_contati_per_localita(strumenti_finti):
     stato = esegui(llm, strumenti_finti.lista, "Cosa vedere a Grado e cosa fare a Lignano Sabbiadoro?")
     assert [a["localita"] for _, a in strumenti_finti.chiamate] == ["Grado", "Grado", "Lignano Sabbiadoro"]
     assert [v["esito"] for v in stato["tool_calls"]] == ["ok", "ok", "ok", "limite_affinamento"]
+
+
+def test_sezione_dedotta_dalla_domanda_se_il_modello_non_la_passa(strumenti_finti):
+    # Senza sezione la ricerca non può essere accettata: il codice la deduce dalle parole della domanda
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "orari museo", "localita": "Sauris"}),
+                        AIMessage("Orari del museo.")])
+    esegui(llm, strumenti_finti.lista, "Quali sono gli orari del museo di Sauris?")
+    _, argomenti = strumenti_finti.chiamate[0]
+    assert (argomenti["localita"], argomenti["sezione"]) == ("Sauris", "Cosa vedere")
+
+
+def test_sezione_del_modello_non_cambia(strumenti_finti):
+    # Se il modello passa una sezione, resta la sua
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "q", "localita": "Grado", "sezione": "Cosa fare"}),
+                        AIMessage("Ok.")])
+    esegui(llm, strumenti_finti.lista, "Cosa vedere a Grado?")
+    assert strumenti_finti.chiamate[0][1]["sezione"] == "Cosa fare"
+
+
+def test_sezione_non_dedotta_senza_parole_note(strumenti_finti):
+    # Nessuna parola riconosciuta: la sezione resta vuota (deciderà l'affinamento)
+    llm = ModelloFinto([chiede("cerca_luoghi", {"query": "q", "localita": "Grado"}), AIMessage("Ok.")])
+    esegui(llm, strumenti_finti.lista, "Parlami di Grado")
+    assert strumenti_finti.chiamate[0][1]["sezione"] == ""
+
+
+def test_sezioni_dedotte_esistono_nel_corpus():
+    # Ogni sezione dedotta deve essere un nome esatto delle sezioni del corpus
+    from app.agent.graph import SEZIONI_DA_PAROLE
+    from app.agent.uscita import SEZIONI_CORPUS
+    assert {sezione for sezione, _ in SEZIONI_DA_PAROLE} <= set(SEZIONI_CORPUS)

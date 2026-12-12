@@ -4,6 +4,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 from datetime import date, datetime, timezone
 from typing import Annotated, Literal, TypedDict
 
@@ -26,6 +27,22 @@ ECCEZIONE_STRUMENTO = "eccezione"
 LIMITE_AFFINAMENTO = "limite_affinamento"
 # Ricerche con affinamento.necessario ammesse per località in una domanda: la prima più un solo affinamento
 MAX_RICERCHE_DA_AFFINARE = 2
+# Sezione Wikivoyage dedotta dalle parole della domanda quando il modello non la passa a cerca_luoghi
+# (senza sezione la ricerca non può essere accettata). Inizi di parola, senza accenti; vince la prima riga
+# che corrisponde. I nomi devono essere quelli esatti di SEZIONI_CORPUS (verificato da un test).
+SEZIONI_DA_PAROLE = (
+    ("Dove mangiare", ("mangia", "ristorant", "trattori", "osteri", "pranz", "cena", "cenare", "cucin", "piatt")),
+    ("Dove alloggiare", ("dormi", "allogg", "hotel", "albergh", "campegg", "pernott")),
+    ("Come arrivare", ("arriva", "raggiung", "treno", "treni", "aereo", "aeroport", "stazion")),
+    ("Come spostarsi", ("spostar", "spostam", "parchegg", "bici")),
+    ("Eventi e feste", ("event", "festa", "feste", "festival", "sagr", "carneval", "concert")),
+    ("Acquisti", ("acquist", "comprar", "negoz", "mercat", "souvenir")),
+    ("Come divertirsi", ("divert", "discotec", "notturn")),
+    ("Sicurezza", ("sicur", "pericol")),
+    ("Nei dintorni", ("dintorn",)),
+    ("Cosa fare", ("fare", "escursion", "sentier", "sciare", "attivita", "spiagg", "nuotar")),
+    ("Cosa vedere", ("veder", "visita", "museo", "musei", "monument", "chies", "castell", "duomo", "attrazion")),
+)
 # Server del modello giù o lento: nessun secondo tentativo nei nodi ausiliari, l'errore va a rispondi()
 # (il secondo tentativo serve per un output malformato, non per un server che non risponde)
 ERRORI_SERVER_MODELLO = (openai.APITimeoutError, openai.APIConnectionError)
@@ -103,6 +120,16 @@ def _testo(messaggio) -> str:
 def _errore_argomenti(messaggio: str) -> dict:
     # Risultato d'errore per strumento sconosciuto o argomenti non validi
     return {"errore": ARGOMENTO_NON_VALIDO, "messaggio": messaggio}
+
+
+def _sezione_dalla_domanda(domanda: str) -> str:
+    # Prima sezione di SEZIONI_DA_PAROLE con una parola della domanda che inizia come una delle sue; "" se nessuna
+    senza_accenti = "".join(c for c in unicodedata.normalize("NFKD", domanda) if not unicodedata.combining(c))
+    parole = re.findall(r"[a-z]+", senza_accenti.lower())
+    for sezione, inizi in SEZIONI_DA_PAROLE:
+        if any(p.startswith(inizi) for p in parole):
+            return sezione
+    return ""
 
 
 def _chiave_localita(nome: str) -> str:
@@ -338,6 +365,11 @@ def build_graph(llm, router_llm, revisore_llm, riassunto_llm, strumenti: list, i
                 # Il modello piccolo passa spesso parole chiave: con la domanda intera i punteggi sono più alti
                 # (misurato il 2026-12-12: +0,07–0,17); località e sezione restano quelle scelte dal modello
                 argomenti = {**argomenti, "query": domanda}
+                if not str(argomenti.get("sezione") or "").strip():
+                    # Senza sezione la ricerca non può essere accettata: la si deduce dalle parole della domanda
+                    sezione = _sezione_dalla_domanda(domanda)
+                    if sezione:
+                        argomenti = {**argomenti, "sezione": sezione}
             eseguita_il = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
             inizio = time.monotonic()
             strumento = per_nome.get(nome)
