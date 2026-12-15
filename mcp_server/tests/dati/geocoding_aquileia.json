@@ -1,0 +1,43 @@
+{
+ "results": [
+  {
+   "id": 3182943,
+   "name": "Aquileia",
+   "latitude": 45.7683,
+   "longitude": 13.36779,
+   "elevation": 5.0,
+   "feature_code": "PPLA3",
+   "country_code": "IT",
+   "admin1_id": 3176525,
+   "admin2_id": 3165071,
+   "admin3_id": 6539930,
+   "timezone": "Europe/Rome",
+   "population": 2939,
+   "country_id": 3175395,
+   "country": "Italia",
+   "admin1": "Friuli Venezia Giulia",
+   "admin2": "Provincia di Udine",
+   "admin3": "Comune di Aquileia"
+  },
+  {
+   "id": 8978634,
+   "name": "Aquileia",
+   "latitude": 45.83247,
+   "longitude": 12.73913,
+   "elevation": 10.0,
+   "feature_code": "PPL",
+   "country_code": "IT",
+   "admin1_id": 3176525,
+   "admin2_id": 3170146,
+   "admin3_id": 6539659,
+   "timezone": "Europe/Rome",
+   "population": 17,
+   "country_id": 3175395,
+   "country": "Italia",
+   "admin1": "Friuli Venezia Giulia",
+   "admin2": "Provincia di Pordenone",
+   "admin3": "Comune di Chions"
+  }
+ ],
+ "generationtime_ms": 0.12612343
+}

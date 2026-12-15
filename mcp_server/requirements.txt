@@ -1,0 +1,11 @@
+# Dipendenze del server MCP (immagine python:3.11-slim). Versioni fissate, uguali al requirements.txt della radice.
+# Installazione: pip install -r requirements.txt
+
+# Server MCP (FastMCP, trasporto streamable HTTP): espone meteo, distanza, cerca_luoghi
+fastmcp==3.4.11
+
+# Richieste HTTP sincrone verso Open-Meteo (geocoding e previsioni); MockTransport nei test
+httpx==0.28.1
+
+# Database dei fusi orari per zoneinfo (Europe/Rome): necessario su Windows, che non lo include
+tzdata==2026.6

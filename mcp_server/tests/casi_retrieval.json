@@ -1,0 +1,253 @@
+[
+  {
+    "id": "aq-orari-basilica",
+    "query": "Quali sono gli orari della Basilica di Aquileia?",
+    "localita": "Aquileia",
+    "attese": [
+      {
+        "localita": "Aquileia",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "aq-arrivare-treno",
+    "query": "Come si arriva ad Aquileia in treno?",
+    "localita": "Aquileia",
+    "attese": [
+      {
+        "localita": "Aquileia",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "ci-cosa-vedere",
+    "query": "Cosa vedere a Cividale del Friuli?",
+    "localita": "Cividale del Friuli",
+    "attese": [
+      {
+        "localita": "Cividale del Friuli",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "ci-mangiare-con-filtro",
+    "query": "Dove si mangia a Cividale?",
+    "localita": "Cividale",
+    "sezione": "Dove mangiare",
+    "attese": [
+      {
+        "localita": "Cividale del Friuli",
+        "sezione": "Dove mangiare"
+      }
+    ]
+  },
+  {
+    "id": "alias-da-vedere",
+    "query": "Cosa c'è da vedere a Cividale?",
+    "localita": "Cividale",
+    "sezione": "Da vedere",
+    "attese": [
+      {
+        "localita": "Cividale del Friuli",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "du-castelli-senza-filtro",
+    "query": "Quali castelli si possono visitare a Duino?",
+    "attese": [
+      {
+        "localita": "Duino-Aurisina",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "fuori-corpus-pizza",
+    "query": "Come si prepara la pizza napoletana?",
+    "non_accettato": true
+  },
+  {
+    "id": "fuori-corpus-colosseo",
+    "query": "Quanto costa il biglietto del Colosseo a Roma?",
+    "non_accettato": true
+  },
+  {
+    "id": "localita-non-coperta",
+    "query": "Cosa vedere a Venezia?",
+    "localita": "Venezia",
+    "errore_atteso": "localita_non_coperta"
+  },
+  {
+    "id": "sezione-sconosciuta",
+    "query": "Cosa vedere ad Aquileia?",
+    "localita": "Aquileia",
+    "sezione": "Attrazioni",
+    "errore_atteso": "argomento_non_valido"
+  },
+  {
+    "id": "qdrant-non-raggiungibile",
+    "query": "Cosa vedere ad Aquileia?",
+    "qdrant_url_errato": true,
+    "errore_atteso": "ricerca_non_disponibile"
+  },
+  {
+    "id": "ts-spostarsi",
+    "query": "Come ci si sposta a Trieste con i mezzi pubblici?",
+    "localita": "Trieste",
+    "attese": [
+      {
+        "localita": "Trieste",
+        "sezione": "Come spostarsi"
+      }
+    ]
+  },
+  {
+    "id": "ud-chiese",
+    "query": "Quali chiese visitare a Udine?",
+    "localita": "Udine",
+    "attese": [
+      {
+        "localita": "Udine",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "go-architetture-religiose",
+    "query": "Quali sono le architetture religiose di Gorizia?",
+    "localita": "Gorizia",
+    "attese": [
+      {
+        "localita": "Gorizia",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "sa-cosa-vedere",
+    "query": "Cosa vedere a Sauris?",
+    "localita": "Sauris",
+    "attese": [
+      {
+        "localita": "Sauris",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "ge-arrivare-auto",
+    "query": "Come arrivare a Gemona del Friuli in auto?",
+    "localita": "Gemona del Friuli",
+    "attese": [
+      {
+        "localita": "Gemona del Friuli",
+        "sezione": "Come arrivare"
+      }
+    ]
+  },
+  {
+    "id": "mu-storia",
+    "query": "Qual è la storia di Muggia?",
+    "localita": "Muggia",
+    "attese": [
+      {
+        "localita": "Muggia",
+        "sezione": "Da sapere"
+      }
+    ]
+  },
+  {
+    "id": "pa-cosa-vedere",
+    "query": "Cosa visitare a Palmanova?",
+    "localita": "Palmanova",
+    "attese": [
+      {
+        "localita": "Palmanova",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "ve-cosa-vedere",
+    "query": "Cosa vedere a Venzone?",
+    "localita": "Venzone",
+    "attese": [
+      {
+        "localita": "Venzone",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "li-dormire",
+    "query": "Dove dormire a Lignano Sabbiadoro?",
+    "localita": "Lignano Sabbiadoro",
+    "attese": [
+      {
+        "localita": "Lignano Sabbiadoro",
+        "sezione": "Dove alloggiare"
+      }
+    ]
+  },
+  {
+    "id": "li-eventi-con-filtro",
+    "query": "Quali eventi e feste ci sono a Lignano?",
+    "localita": "Lignano",
+    "sezione": "Eventi e feste",
+    "attese": [
+      {
+        "localita": "Lignano Sabbiadoro",
+        "sezione": "Eventi e feste"
+      }
+    ]
+  },
+  {
+    "id": "fuori-corpus-francia",
+    "query": "Qual è la capitale della Francia?",
+    "non_accettato": true
+  },
+  {
+    "id": "duino-mangiare-sezione-vuota",
+    "query": "Dove si mangia a Duino?",
+    "localita": "Duino",
+    "sezione": "Dove mangiare",
+    "errore_atteso": "nessun_risultato"
+  },
+  {
+    "id": "sacile-alloggiare-sezione-vuota",
+    "query": "Dove dormire a Sacile?",
+    "localita": "Sacile",
+    "sezione": "Dove alloggiare",
+    "errore_atteso": "nessun_risultato"
+  },
+  {
+    "id": "tipo-documento-valido",
+    "query": "Cosa vedere a Sauris?",
+    "localita": "Sauris",
+    "tipo_documento": "guida_turistica",
+    "attese": [
+      {
+        "localita": "Sauris",
+        "sezione": "Cosa vedere"
+      }
+    ]
+  },
+  {
+    "id": "tipo-documento-sconosciuto",
+    "query": "Cosa vedere a Sauris?",
+    "tipo_documento": "articolo",
+    "errore_atteso": "argomento_non_valido"
+  },
+  {
+    "id": "versione-inesistente",
+    "query": "Cosa vedere a Sauris?",
+    "localita": "Sauris",
+    "versione": 1,
+    "errore_atteso": "nessun_risultato"
+  }
+]

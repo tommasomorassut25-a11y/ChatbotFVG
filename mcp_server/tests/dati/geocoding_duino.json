@@ -1,0 +1,43 @@
+{
+ "results": [
+  {
+   "id": 3177451,
+   "name": "Duino",
+   "latitude": 45.77342,
+   "longitude": 13.60436,
+   "elevation": 39.0,
+   "feature_code": "PPL",
+   "country_code": "IT",
+   "admin1_id": 3176525,
+   "admin2_id": 3165184,
+   "admin3_id": 3177450,
+   "timezone": "Europe/Rome",
+   "population": 1369,
+   "country_id": 3175395,
+   "country": "Italia",
+   "admin1": "Friuli Venezia Giulia",
+   "admin2": "Provincia di Trieste",
+   "admin3": "Comune di Duino Aurisina"
+  },
+  {
+   "id": 3182674,
+   "name": "Duino-Aurisina",
+   "latitude": 45.74968,
+   "longitude": 13.67345,
+   "elevation": 144.0,
+   "feature_code": "PPLA3",
+   "country_code": "IT",
+   "admin1_id": 3176525,
+   "admin2_id": 3165184,
+   "admin3_id": 3177450,
+   "timezone": "Europe/Rome",
+   "population": 2202,
+   "country_id": 3175395,
+   "country": "Italia",
+   "admin1": "Friuli Venezia Giulia",
+   "admin2": "Provincia di Trieste",
+   "admin3": "Comune di Duino Aurisina"
+  }
+ ],
+ "generationtime_ms": 0.20635128
+}
