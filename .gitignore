@@ -48,3 +48,6 @@ desktop.ini
 # --- Log ---
 *.log
 logs/
+
+# --- Risultati del confronto dei modelli (backend/scripts/confronta_modelli.py) ---
+risultati_modelli/
