@@ -54,6 +54,9 @@ docker compose up -d qdrant
 docker compose --profile ingestion run --rm ingestion
 ```
 
+Dopo ogni reindicizzazione riavviare il server MCP, che legge il catalogo dei filtri una sola volta:
+`docker compose restart mcp_server`.
+
 ### Località del corpus
 
 Trieste, Udine, Pordenone, Gorizia, Cividale del Friuli, Aquileia, Grado, Lignano Sabbiadoro, Palmanova,
@@ -116,14 +119,19 @@ Dettagli: `backend/app/agent/README.md`.
 
 ### Database delle conversazioni (PostgreSQL)
 
+Tabelle create dal backend all'avvio (`backend/app/db/models.py`), nel volume `pgdata`: le conversazioni
+restano disponibili dopo il riavvio dei container.
+
 - `conversations`: `id`, `title`, `created_at`, `updated_at`, `riassunto` (testo, nullo),
   `messaggi_riassunti` (intero non nullo, default 0).
-- `messages`: `id`, `conversation_id`, `role`, `content`, `sources` (JSON), `tool_calls` (JSON),
-  `error` (testo, nullo), `created_at`.
+- `messages`: `id`, `seq` (posizione nella conversazione), `conversation_id`, `role`, `content`,
+  `sources`, `tool_calls`, `error` (testo, nullo), `filtri_proposti`, `citazioni_non_valide`,
+  `dati_non_trovati`, `fatti_critici_non_citati` (JSON), `created_at`.
 
-Il messaggio dell'utente viene salvato prima di chiamare l'agente. Se l'agente restituisce `error`, la
-risposta viene salvata come messaggio `assistant` con `error` valorizzato: resta visibile nella conversazione
-anche dopo un ricaricamento, ma **non** viene ripassata all'agente nella cronologia.
+Il messaggio dell'utente viene salvato prima di chiamare l'agente; il titolo della conversazione è l'inizio
+del primo messaggio. Se l'agente restituisce `error`, la risposta viene salvata come messaggio `assistant` con
+`error` valorizzato: resta visibile nella conversazione anche dopo un ricaricamento, ma **non** viene
+ripassata all'agente nella cronologia (e non aggiorna il riassunto).
 
 ### Messaggi interfaccia ↔ backend
 
@@ -133,21 +141,43 @@ anche dopo un ricaricamento, ma **non** viene ripassata all'agente nella cronolo
 { "content": "Sabato vorrei visitare Cividale…" }
 ```
 
-Risposta:
+Risposta (il messaggio dell'assistente salvato):
 
 ```json
 {
   "id": "…",
   "role": "assistant",
   "content": "markdown…",
-  "sources": [{ "documento": "Cividale del Friuli", "sezione": "Da vedere", "url": "…" }],
-  "tool_calls": [{ "nome": "meteo", "argomenti": {}, "esito": "ok", "durata_ms": 412 }],
+  "sources": [{ "documento": "Cividale del Friuli", "sezione": "Cosa vedere", "url": "…" }],
+  "tool_calls": [{ "id": "call_1", "nome": "meteo", "argomenti": {}, "esito": "ok", "durata_ms": 412,
+                   "eseguita_il": "2026-11-24T12:00:01Z", "dettaglio": {} }],
   "error": null,
+  "filtri_proposti": [{ "localita": "Aquileia", "sezioni": ["Cosa vedere", "Storia"] }],
+  "citazioni_non_valide": [],
+  "dati_non_trovati": [],
+  "fatti_critici_non_citati": [],
   "created_at": "2026-11-24T12:00:00Z"
 }
 ```
 
-Altri endpoint: `GET /api/conversations`, `POST /api/conversations`, `GET /api/conversations/{id}`.
+`filtri_proposti` (vuoto se non serve) viene mostrato dall'interfaccia come scelte cliccabili, prima la
+località e poi la sezione; la scelta parte come messaggio successivo dell'utente (es. `"Aquileia › Cosa vedere"`).
+
+Altri endpoint:
+
+| Metodo e percorso | Uso |
+|---|---|
+| `GET /api/conversations` | elenco dalla più recente (`id`, `title`, `created_at`, `updated_at`) |
+| `POST /api/conversations` | nuova conversazione vuota (corpo facoltativo `{"title": "…"}`) |
+| `GET /api/conversations/{id}` | conversazione con tutti i messaggi in ordine |
+| `PATCH /api/conversations/{id}` | rinomina: `{"title": "…"}` |
+| `DELETE /api/conversations/{id}` | elimina la conversazione e i suoi messaggi |
+
+Test delle API (SQLite in memoria e agente finto, senza Docker), dalla cartella `backend/`:
+
+```powershell
+..\venv\Scripts\python.exe -m pytest tests/api -q
+```
 
 ## Licenze e fonti
 

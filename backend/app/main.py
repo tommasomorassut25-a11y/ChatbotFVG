@@ -1,11 +1,21 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-app = FastAPI(title="ChatbotFVG - backend")
+from app.api.conversations import router as conversations_router
+from app.db.database import crea_tabelle
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    crea_tabelle()
+    yield
+
+
+app = FastAPI(title="ChatbotFVG - backend", lifespan=lifespan)
+app.include_router(conversations_router)
 
 
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok"}
-
-
-# TODO: router conversazioni (app/api), agente LangGraph (app/agent), modelli DB (app/db)

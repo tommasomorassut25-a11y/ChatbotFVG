@@ -12,6 +12,7 @@ services:
 
   qdrant:
     image: qdrant/qdrant:v1.12.4
+    restart: unless-stopped
     volumes:
       - qdrant_storage:/qdrant/storage
     ports:
