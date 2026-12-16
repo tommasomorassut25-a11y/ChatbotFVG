@@ -47,7 +47,9 @@ Adattare in `.env` almeno `LLM_MODEL` ed `EMBEDDING_MODEL` ai nomi dei modelli c
 
 ## Ingestion dei documenti
 
-Con Qdrant avviato, eseguire una volta:
+I dati di Wikivoyage **non sono nel repository**: al primo avvio l'ingestione va eseguita una volta.
+Serve `WIKI_USER_AGENT` in `.env` (formato e dettagli in [`ingestion/README.md`](ingestion/README.md)).
+Con Qdrant avviato:
 
 ```bash
 docker compose up -d qdrant
@@ -55,7 +57,12 @@ docker compose --profile ingestion run --rm ingestion
 ```
 
 Dopo ogni reindicizzazione riavviare il server MCP, che legge il catalogo dei filtri una sola volta:
-`docker compose restart mcp_server`.
+`docker compose restart mcp_server`. Con `RICERCA_FINTA=1` in `.env`, `cerca_luoghi` usa passaggi di prova
+senza Qdrant (utile per provare l'interfaccia prima dell'ingestione).
+
+Documentazione del modulo RAG: [`docs/RAG.md`](docs/RAG.md) (panoramica),
+[`docs/INTEGRAZIONE-RAG.md`](docs/INTEGRAZIONE-RAG.md) (contratti e azioni di integrazione),
+[`REPORT-D-R.md`](REPORT-D-R.md) (flusso domanda → risposta), [`docs/valutazione.md`](docs/valutazione.md) (prove e limiti).
 
 ### Località del corpus
 
