@@ -81,6 +81,10 @@ docker compose up --build
 - Interfaccia: http://localhost:5173
 - API backend: http://localhost:8000/api/health
 
+Con un modello piccolo su CPU una domanda può richiedere 1–3 minuti. Durante l'uso il PC non deve andare in
+sospensione: in standby si fermano LM Studio e la VM di Docker, e una domanda in corso resta in attesa fino al
+risveglio (anche il limite `AGENT_TIMEOUT_TOTALE_S` smette di contare).
+
 ## Formati concordati tra i componenti
 
 ### Risultato di `cerca_luoghi`
