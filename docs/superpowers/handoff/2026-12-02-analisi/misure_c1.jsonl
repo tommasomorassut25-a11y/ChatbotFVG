@@ -1,0 +1,41 @@
+{"id": "P1", "gruppo": "P", "coseno": 0.804, "gap_decimo": 0.06300000000000006, "gap_media": 0.0383, "query_nuda": "Dove posso mangiare piatti tipici", "senza_localita": 0.707, "contrasto": 0.013000000000000012}
+{"id": "P3", "gruppo": "P", "coseno": 0.788, "gap_decimo": 0.11499999999999999, "gap_media": 0.08710000000000007, "query_nuda": "Come raggiungo in treno", "senza_localita": 0.675, "contrasto": 0.052000000000000046}
+{"id": "P5", "gruppo": "P", "coseno": 0.76, "gap_decimo": 0.10399999999999998, "gap_media": 0.04949999999999999, "query_nuda": "Cosa c'è da visitare", "senza_localita": 0.649, "contrasto": 0.03500000000000003}
+{"id": "P7", "gruppo": "P", "coseno": 0.784, "gap_decimo": 0.038000000000000034, "gap_media": 0.028000000000000025, "query_nuda": "Qual è la storia", "senza_localita": 0.619, "contrasto": 0.05400000000000005}
+{"id": "P9", "gruppo": "P", "coseno": 0.813, "gap_decimo": 0.1429999999999999, "gap_media": 0.07012499999999999, "query_nuda": "Qual è la storia", "senza_localita": 0.614, "contrasto": 0.016999999999999904}
+{"id": "P11", "gruppo": "P", "coseno": 0.759, "gap_decimo": 0.04600000000000004, "gap_media": 0.03160000000000007, "query_nuda": "Dove mangiare", "senza_localita": 0.621, "contrasto": -0.0050000000000000044}
+{"id": "P13", "gruppo": "P", "coseno": 0.717, "gap_decimo": 0.06099999999999994, "gap_media": 0.03709999999999991, "query_nuda": "Cosa vedere", "senza_localita": 0.625, "contrasto": 0.05699999999999994}
+{"id": "P15", "gruppo": "P", "coseno": 0.795, "gap_decimo": 0.08400000000000007, "gap_media": 0.0373, "query_nuda": "Come si arriva", "senza_localita": 0.577, "contrasto": -0.0050000000000000044}
+{"id": "P17", "gruppo": "P", "coseno": 0.795, "gap_decimo": 0.13, "gap_media": 0.06700000000000006, "query_nuda": "Perché ha la forma di una stella", "senza_localita": 0.647, "contrasto": 0.03400000000000003}
+{"id": "P19", "gruppo": "P", "coseno": 0.834, "gap_decimo": 0.16899999999999993, "gap_media": 0.10262499999999997, "query_nuda": "Dove comprare il prosciutto", "senza_localita": 0.747, "contrasto": -0.0040000000000000036}
+{"id": "P21", "gruppo": "P", "coseno": 0.742, "gap_decimo": 0.09299999999999997, "gap_media": 0.038899999999999935, "query_nuda": "Cosa è successo con il terremoto", "senza_localita": 0.671, "contrasto": 0.031000000000000028}
+{"id": "P23", "gruppo": "P", "coseno": 0.783, "gap_decimo": 0.04300000000000004, "gap_media": 0.028900000000000037, "query_nuda": "Cosa visitare", "senza_localita": 0.58, "contrasto": 0.01100000000000001}
+{"id": "P25", "gruppo": "P", "coseno": 0.743, "gap_decimo": 0.04700000000000004, "gap_media": 0.028299999999999992, "query_nuda": "Cosa vedere", "senza_localita": 0.634, "contrasto": 0.0030000000000000027}
+{"id": "P27", "gruppo": "P", "coseno": 0.712, "gap_decimo": 0.08099999999999996, "gap_media": 0.04399999999999993, "query_nuda": "Come si raggiunge in auto", "senza_localita": 0.605, "contrasto": -0.019000000000000017}
+{"id": "P29", "gruppo": "P", "coseno": 0.791, "gap_decimo": 0.09900000000000009, "gap_media": 0.055300000000000016, "query_nuda": "Cosa vedere", "senza_localita": 0.592, "contrasto": 0.025000000000000022}
+{"id": "P31", "gruppo": "P", "coseno": 0.717, "gap_decimo": 0.04299999999999993, "gap_media": 0.02100000000000002, "query_nuda": "Cosa visitare", "senza_localita": 0.581, "contrasto": 0.0030000000000000027}
+{"id": "P33", "gruppo": "P", "coseno": 0.678, "gap_decimo": 0.05900000000000005, "gap_media": 0.02214285714285713, "query_nuda": "Come si arriva", "senza_localita": 0.588, "contrasto": -0.07799999999999996}
+{"id": "P35", "gruppo": "P", "coseno": 0.783, "gap_decimo": 0.07500000000000007, "gap_media": 0.04500000000000004, "query_nuda": "Cosa vedere", "senza_localita": 0.635, "contrasto": 0.040000000000000036}
+{"id": "P37", "gruppo": "P", "coseno": 0.777, "gap_decimo": 0.06900000000000006, "gap_media": 0.039000000000000035, "query_nuda": "Cosa visitare", "senza_localita": 0.582, "contrasto": 0.04400000000000004}
+{"id": "P39", "gruppo": "P", "coseno": 0.772, "gap_decimo": 0.06600000000000006, "gap_media": 0.04150000000000009, "query_nuda": "Cosa vedere", "senza_localita": 0.623, "contrasto": 0.039000000000000035}
+{"id": "E1", "gruppo": "A", "coseno": 0.734, "gap_decimo": 0.11299999999999999, "gap_media": 0.09129999999999994, "senza_localita": 0.734, "contrasto": null}
+{"id": "E3", "gruppo": "A", "coseno": 0.66, "gap_decimo": 0.03500000000000003, "gap_media": 0.01660000000000006, "senza_localita": 0.66, "contrasto": null}
+{"id": "E5", "gruppo": "A", "coseno": 0.681, "gap_decimo": 0.02400000000000002, "gap_media": 0.015100000000000002, "senza_localita": 0.681, "contrasto": null}
+{"id": "E7", "gruppo": "A", "coseno": 0.686, "gap_decimo": 0.01200000000000001, "gap_media": 0.006500000000000061, "senza_localita": 0.686, "contrasto": null}
+{"id": "E9", "gruppo": "A", "coseno": 0.679, "gap_decimo": 0.02200000000000002, "gap_media": 0.012499999999999956, "senza_localita": 0.679, "contrasto": null}
+{"id": "E11", "gruppo": "B", "coseno": 0.729, "gap_decimo": 0.03300000000000003, "gap_media": 0.022399999999999975, "senza_localita": 0.729, "contrasto": null}
+{"id": "E13", "gruppo": "B", "coseno": 0.719, "gap_decimo": 0.038999999999999924, "gap_media": 0.02100000000000002, "senza_localita": 0.719, "contrasto": null}
+{"id": "E15", "gruppo": "B", "coseno": 0.646, "gap_decimo": 0.02300000000000002, "gap_media": 0.01770000000000005, "senza_localita": 0.646, "contrasto": null}
+{"id": "E17", "gruppo": "B", "coseno": 0.666, "gap_decimo": 0.03200000000000003, "gap_media": 0.022199999999999998, "senza_localita": 0.666, "contrasto": null}
+{"id": "E19", "gruppo": "B", "coseno": 0.673, "gap_decimo": 0.030000000000000027, "gap_media": 0.017900000000000027, "senza_localita": 0.673, "contrasto": null}
+{"id": "E21", "gruppo": "B", "coseno": 0.667, "gap_decimo": 0.026000000000000023, "gap_media": 0.017000000000000015, "senza_localita": 0.667, "contrasto": null}
+{"id": "E23", "gruppo": "B", "coseno": 0.682, "gap_decimo": 0.040000000000000036, "gap_media": 0.030200000000000005, "senza_localita": 0.682, "contrasto": null}
+{"id": "E25", "gruppo": "B", "coseno": 0.7, "gap_decimo": 0.03399999999999992, "gap_media": 0.019199999999999884, "senza_localita": 0.7, "contrasto": null}
+{"id": "E26", "gruppo": "C", "coseno": 0.787, "gap_decimo": 0.03300000000000003, "gap_media": 0.015700000000000047, "query_nuda": "Orari dell'anagrafe del Comune", "senza_localita": 0.679, "contrasto": 0.051000000000000045}
+{"id": "E28", "gruppo": "C", "coseno": 0.724, "gap_decimo": 0.07399999999999995, "gap_media": 0.04699999999999993, "query_nuda": "Risultati della Triestina in campionato", "senza_localita": 0.724, "contrasto": -0.06700000000000006}
+{"id": "E30", "gruppo": "C", "coseno": 0.744, "gap_decimo": 0.029000000000000026, "gap_media": 0.017000000000000015, "query_nuda": "Come iscriversi all'università", "senza_localita": 0.667, "contrasto": 0.008000000000000007}
+{"id": "E32", "gruppo": "C", "coseno": 0.765, "gap_decimo": 0.026000000000000023, "gap_media": 0.017900000000000027, "query_nuda": "Orari del medico di base", "senza_localita": 0.657, "contrasto": 0.03500000000000003}
+{"id": "E34", "gruppo": "C", "coseno": 0.7, "gap_decimo": 0.025999999999999912, "gap_media": 0.017299999999999982, "query_nuda": "Offerte di lavoro", "senza_localita": 0.604, "contrasto": -0.040000000000000036}
+{"id": "E36", "gruppo": "C", "coseno": 0.722, "gap_decimo": 0.07199999999999995, "gap_media": 0.03979999999999995, "query_nuda": "Quando si riunisce il consiglio comunale", "senza_localita": 0.639, "contrasto": 0.008000000000000007}
+{"id": "E38", "gruppo": "C", "coseno": 0.746, "gap_decimo": 0.03600000000000003, "gap_media": 0.021700000000000053, "query_nuda": "Orari della posta", "senza_localita": 0.613, "contrasto": 0.0030000000000000027}
+{"id": "E40", "gruppo": "C", "coseno": 0.711, "gap_decimo": 0.08999999999999997, "gap_media": 0.038999999999999924, "query_nuda": "Previsioni meteo per domani", "senza_localita": 0.669, "contrasto": -0.020000000000000018}
