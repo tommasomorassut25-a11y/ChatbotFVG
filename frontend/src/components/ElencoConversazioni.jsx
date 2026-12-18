@@ -1,4 +1,5 @@
 import { useState } from "react";
+import aquila from "../assets/aquila-fvg.svg";
 
 // Area sinistra: pulsante "Nuova conversazione" ed elenco dalla più recente (ordine dato dal backend)
 export default function ElencoConversazioni({
@@ -13,7 +14,14 @@ export default function ElencoConversazioni({
   return (
     <aside className="elenco">
       <div className="elenco-testa">
-        <h1>Assistente di viaggio FVG</h1>
+        <div className="marchio">
+          {/* Aquila d'oro della bandiera del Friuli Venezia Giulia (Wikimedia Commons, pubblico dominio) */}
+          <img src={aquila} width="40" height="42" alt="" />
+          <div>
+            <h1>Assistente di viaggio FVG</h1>
+            <small>mare · montagna · borghi</small>
+          </div>
+        </div>
         <button className="pulsante-primario" onClick={onNuova}>
           + Nuova conversazione
         </button>

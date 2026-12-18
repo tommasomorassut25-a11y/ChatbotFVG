@@ -1,43 +1,57 @@
+/* Tema Mare (Adriatico): blu e oro */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap");
+
 :root {
-  --sfondo: #f5f6f8;
+  --sfondo: #f3f7fa;
   --pannello: #ffffff;
-  --bordo: #dde1e6;
-  --testo: #1d2430;
-  --testo-tenue: #5c6675;
-  --primario: #0b6bcb;
+  --bordo: #d8e4ee;
+  --testo: #0e2233;
+  --testo-tenue: #4a5d6e;
+  --primario: #0a5c9e;
   --primario-testo: #ffffff;
-  --utente: #0b6bcb;
+  --utente: #0a5c9e;
   --utente-testo: #ffffff;
   --assistente: #ffffff;
-  --attiva: #e3eefb;
+  --attiva: #13507f;
   --errore-sfondo: #fdecec;
   --errore-bordo: #e5a0a0;
   --errore-testo: #8a1c1c;
   --ok: #1d7a3a;
   --ko: #b3261e;
-  --codice: #eef1f4;
+  --codice: #eaf3fa;
+  --oro: #f2b705;
+  --mare-scuro: #0b3b60;
+  --mare: #0e4c7c;
+  --mare-onda: #1f6ba2;
+  --lato-testo: #e8f1f8;
+  --lato-tenue: #a9c6dc;
+  --ombra: 0 1px 2px rgba(14, 34, 51, 0.06), 0 8px 24px rgba(14, 34, 51, 0.06);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --sfondo: #14171c;
-    --pannello: #1c2027;
-    --bordo: #2e343e;
-    --testo: #e6e9ee;
-    --testo-tenue: #9aa4b2;
-    --primario: #4a9bf0;
-    --primario-testo: #0b1320;
-    --utente: #2b5f97;
-    --utente-testo: #f2f6fb;
-    --assistente: #1c2027;
-    --attiva: #233246;
+    --sfondo: #0b1824;
+    --pannello: #102233;
+    --bordo: #1f3a52;
+    --testo: #e6eef5;
+    --testo-tenue: #9fb5c8;
+    --primario: #5aa9e6;
+    --primario-testo: #06121d;
+    --utente: #1d6aa8;
+    --utente-testo: #f2f7fb;
+    --assistente: #102233;
+    --attiva: #1a5684;
     --errore-sfondo: #3a1d1d;
     --errore-bordo: #7a3434;
     --errore-testo: #f3b9b9;
     --ok: #6fcf8a;
     --ko: #f28b82;
-    --codice: #262b33;
+    --codice: #16304a;
+    --mare-scuro: #071c2e;
+    --mare: #0b3557;
+    --mare-onda: #145083;
+    --ombra: 0 8px 24px rgba(0, 0, 0, 0.3);
     color-scheme: dark;
   }
 }
@@ -54,7 +68,7 @@ body,
 }
 
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   background: var(--sfondo);
@@ -86,22 +100,50 @@ a {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--pannello);
-  border-right: 1px solid var(--bordo);
+  background: var(--mare-scuro);
+  color: var(--lato-testo);
 }
 
 .elenco-testa {
-  padding: 16px;
-  border-bottom: 1px solid var(--bordo);
+  padding: 22px 16px 16px;
+}
+
+.marchio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.marchio svg,
+.marchio img {
+  flex: none;
+  animation: galleggia 4s ease-in-out infinite;
+  transform-origin: 50% 100%;
 }
 
 .elenco-testa h1 {
-  margin: 0 0 12px;
-  font-size: 17px;
+  margin: 0;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.marchio small {
+  display: block;
+  font-size: 12px;
+  color: var(--lato-tenue);
 }
 
 .elenco-testa .pulsante-primario {
   width: 100%;
+  min-height: 44px;
+  background: var(--oro);
+  color: #0b2a44;
+}
+
+.elenco .vuoto {
+  color: var(--lato-tenue);
 }
 
 .elenco nav {
@@ -124,12 +166,13 @@ a {
 }
 
 .voce:hover {
-  background: var(--sfondo);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .voce.attiva {
   background: var(--attiva);
-  box-shadow: inset 3px 0 0 var(--primario);
+  box-shadow: inset 3px 0 0 var(--oro);
+  color: #ffffff;
 }
 
 .voce-titolo {
@@ -166,19 +209,19 @@ a {
 .azione {
   border: 0;
   background: none;
-  color: var(--testo-tenue);
+  color: var(--lato-tenue);
   padding: 4px 6px;
   border-radius: 6px;
   font-size: 13px;
 }
 
 .azione:hover {
-  background: var(--bordo);
-  color: var(--testo);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .azione.pericolo {
-  color: var(--ko);
+  color: #ffb4ab;
   font-weight: 600;
 }
 
@@ -230,17 +273,70 @@ a {
 }
 
 .conversazione-testa {
-  padding: 14px 24px;
-  border-bottom: 1px solid var(--bordo);
-  background: var(--pannello);
+  position: relative;
+  overflow: hidden;
+  padding: 18px 24px 46px;
+  background: var(--mare);
+  color: #ffffff;
+}
+
+.conversazione-testa .sopratitolo {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #bfd8ea;
 }
 
 .conversazione-testa h2 {
-  margin: 0;
-  font-size: 16px;
+  margin: 2px 0 0;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 24px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Onde animate in fondo alla testata */
+.onde {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 40px;
+  pointer-events: none;
+}
+
+.onde svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  animation: onda 16s linear infinite;
+}
+
+.onde svg.lenta {
+  animation-duration: 26s;
+}
+
+.onde .dietro {
+  fill: var(--mare-onda);
+}
+
+.onde .davanti {
+  fill: var(--sfondo);
+}
+
+.benvenuto h2 {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 30px;
+  color: var(--mare-scuro);
+}
+
+@media (prefers-color-scheme: dark) {
+  .benvenuto h2 {
+    color: var(--testo);
+  }
 }
 
 .messaggi {
@@ -254,9 +350,10 @@ a {
 
 .messaggio {
   max-width: min(760px, 85%);
-  padding: 10px 14px;
-  border-radius: 14px;
+  padding: 12px 16px;
+  border-radius: 18px;
   overflow-wrap: anywhere;
+  animation: entra 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .messaggio.utente {
@@ -272,6 +369,7 @@ a {
   background: var(--assistente);
   border: 1px solid var(--bordo);
   border-bottom-left-radius: 4px;
+  box-shadow: var(--ombra);
 }
 
 .messaggio.errore {
@@ -293,11 +391,15 @@ a {
 }
 
 .puntini span {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--testo-tenue);
+  background: var(--primario);
   animation: salta 1.2s infinite ease-in-out;
+}
+
+.puntini span:last-child {
+  background: var(--oro);
 }
 
 .puntini span:nth-child(2) {
@@ -321,8 +423,42 @@ a {
   }
 }
 
+@keyframes onda {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes galleggia {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(2deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .puntini span {
+  .puntini span,
+  .onde svg,
+  .marchio svg,
+  .marchio img,
+  .messaggio {
     animation: none;
   }
 }
@@ -414,8 +550,23 @@ a {
 }
 
 .fonti ul {
+  list-style: none;
   margin: 0;
-  padding-left: 1.2em;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fonti li {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--codice);
+}
+
+.fonti a {
+  font-weight: 500;
+  text-decoration: none;
 }
 
 .fonti .sezione {
@@ -514,18 +665,25 @@ a {
 .inserimento {
   display: flex;
   gap: 10px;
-  padding: 14px 24px;
-  border-top: 1px solid var(--bordo);
+  margin: 0 24px 20px;
+  padding: 8px;
+  border: 1px solid var(--bordo);
+  border-radius: 16px;
   background: var(--pannello);
+  box-shadow: var(--ombra);
+}
+
+.inserimento .pulsante-primario {
+  min-height: 44px;
 }
 
 .inserimento textarea {
   flex: 1;
   resize: none;
-  min-height: 42px;
+  min-height: 44px;
   max-height: 160px;
   padding: 10px 12px;
-  border: 1px solid var(--bordo);
+  border: 0;
   border-radius: 10px;
   font: inherit;
   background: var(--sfondo);
@@ -579,10 +737,13 @@ a {
   }
 
   .messaggi,
-  .inserimento,
   .conversazione-testa {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .inserimento {
+    margin: 0 12px 12px;
   }
 
   .messaggio {
