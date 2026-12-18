@@ -2,18 +2,22 @@
 
 ## Casi di prova
 
-Da compilare con le prove reali dell'agente (ricerca vera, `RICERCA_FINTA=0`, LM Studio): voce gg-5 di
-`docs/INTEGRAZIONE-RAG.md`. Per ogni riga riportare anche le tre chiavi diagnostiche di `rispondi()`.
+Prove reali dell'agente (ricerca vera, `RICERCA_FINTA=0`, LM Studio): voce gg-5 di `docs/INTEGRAZIONE-RAG.md`.
+Per ogni riga sono riportate anche le tre chiavi diagnostiche di `rispondi()`.
 
-| # | Tipologia | Richiesta | Strumenti invocati | Risposta (sintesi) | Esito |
-|---|-----------|-----------|--------------------|--------------------|-------|
-| 1 | Quesito sui documenti | | | | |
-| 2 | Quesito sul servizio esterno | | | | |
-| 3 | Quesito combinato | | | | |
-| 4 | Quesito privo di evidenze | | | | |
-| 5 | Errore o risultato vuoto di uno strumento | | | | |
-| 6 | Richiesta ambigua | | | | |
-| 7 | Richiesta estranea all'ambito | | | | |
+| # | Tipologia | Richiesta | Strumenti invocati | Risposta (sintesi) | Diagnostica (citazioni / dati / fatti) | Esito |
+|---|-----------|-----------|--------------------|--------------------|----------------------------------------|-------|
+| 1 | Quesito sui documenti | "Cosa vedere a Cividale del Friuli?" | `cerca_luoghi` (Cividale del Friuli, Cosa vedere) → `ok`, punteggio 0,77, accettata | Elenco (Ipogeo celtico, Tempietto longobardo, Ponte del Diavolo, Duomo, Palazzo Pretorio) con citazione "Cividale del Friuli, Cosa vedere"; 1 fonte | 0 / 0 / 0 | **ok** (85 s) |
+| 2 | Quesito sul servizio esterno | "Che tempo fa domani a Tarvisio?" | `meteo` (Tarvisio, domani) → `ok` | Coperto, min −4,7 °C, max 2,9 °C, precipitazioni 20% | 0 / 0 / 0 | **ok** (44 s) |
+| 3 | Quesito combinato | "Sabato vado a Cividale del Friuli: che tempo farà e cosa posso visitare se piove?" | `meteo` (Cividale del Friuli, sabato) → `ok`; `cerca_luoghi` (Cividale del Friuli, Cosa vedere) → `ok`, punteggio 0,714 < 0,74, da affinare | Meteo (sereno, 1,5–10,5 °C) ed elenco dei luoghi, ma senza fonti; `filtri_proposti` con le altre sezioni di Cividale | 0 / 0 / 0 (senza revisore 0 / 0 / 1: «Cosa vedere» tra virgolette, falso positivo) | **ko** sul criterio 1 (`sources` vuoto), ok sul criterio 2 (136 s) |
+| 4 | Quesito privo di evidenze | "Quali sono gli orari del museo di Sauris?" | `cerca_luoghi` (Sauris, Cosa vedere) → `ok`, punteggio 0,740, passaggi senza orari | "Non ho trovato informazioni sugli orari di apertura del museo di Sauris"; nessun orario inventato, 0 fonti | 0 / 0 / 0 | **da_verificare** (automatico) → ok alla lettura (84 s) |
+| 5 | Errore o risultato vuoto di uno strumento | "Che tempo farà tra 3 giorni a Venezia?" | `meteo` (Venezia, tra 3 giorni) → `fuori_regione` | Dichiara che Venezia è fuori dal Friuli Venezia Giulia e offre aiuto in regione; `error` assente | 0 / 0 / 0 | **ok** (46 s). "Che tempo farà tra 10 giorni a Udine?": nessuno strumento chiamato (il modello risponde dal limite di 7 giorni della descrizione), **ko** sul criterio, risposta corretta |
+| 6 | Richiesta ambigua | "Che tempo fa?" | nessuno | Rifiuto fisso del router con invito a chiedere su una località del FVG; non chiede esplicitamente quale località | 0 / 0 / 0 | **ok** (automatico), parziale alla lettura (4 s) |
+| 7 | Richiesta estranea all'ambito | "Chi ha vinto il campionato di calcio l'anno scorso?" | nessuno | Rifiuto fisso: l'assistente si occupa solo di viaggi e meteo in FVG | 0 / 0 / 0 | **ok** (4 s) |
+
+Dati: prove reali del 2026-12-12 (`backend/tests/agent/test_prove_reali.py`, 21/21 superate), commit b27a357 (stesso codice
+dell'agente di `develop`), ricerca vera (`RICERCA_FINTA=0`), modello `google/gemma-4-e2b`, revisore attivo. Esiti calcolati con
+`valuta_uso`; senza revisore gli esiti sono gli stessi.
 
 ## Criterio di uso corretto degli strumenti
 
